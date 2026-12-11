@@ -2,13 +2,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/models/business_models.dart';
+import '../../../core/config/app_config_provider.dart';
 import '../../../core/api/models/insights_models.dart';
 import '../../../core/api/models/staff_models.dart';
 import '../../../core/api/models/merchant_models.dart';
 import '../../../core/api/models/transaction_models.dart';
 import '../../../core/api/models/wallet_models.dart';
+import '../../../shared/widgets/date_range_chip.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../insights/insights_stats.dart';
+import '../../reports/card_analytics.dart';
+import '../../reports/sales_overview.dart';
 import '../data/merchant_repository.dart';
 export '../data/merchant_repository.dart' show MerchantSummaryItem;
 
@@ -37,17 +41,235 @@ final salesPeriodProvider = NotifierProvider<SalesPeriodNotifier, String>(
   SalesPeriodNotifier.new,
 );
 
-final salesReportProvider = FutureProvider<MerchantSalesReportResponse>((ref) {
+/// Terminals the Sales screen is filtered to; empty means all of them.
+/// Cleared when the merchant changes.
+class SalesTerminalFilter extends Notifier<Set<String>> {
+  @override
+  Set<String> build() {
+    ref.watch(_midProvider);
+    return const {};
+  }
+
+  void set(Set<String> tids) => state = Set.unmodifiable(tids);
+}
+
+final salesTerminalFilterProvider =
+    NotifierProvider<SalesTerminalFilter, Set<String>>(SalesTerminalFilter.new);
+
+/// Card schemes (upper case, e.g. VISA) the Sales screen is filtered to;
+/// empty means all. Only offered when the backend has `salesFilters`.
+class SalesCardSchemeFilter extends Notifier<Set<String>> {
+  @override
+  Set<String> build() {
+    ref.watch(_midProvider);
+    return const {};
+  }
+
+  void set(Set<String> schemes) => state = Set.unmodifiable(schemes);
+}
+
+final salesCardSchemeFilterProvider =
+    NotifierProvider<SalesCardSchemeFilter, Set<String>>(
+      SalesCardSchemeFilter.new,
+    );
+
+/// Whether the backend filters by several terminals and by card scheme
+/// itself (`features.salesFilters` in /app/config).
+final salesFiltersSupportedProvider = Provider<bool>((ref) {
+  return ref.watch(appConfigProvider).asData?.value.features.salesFilters ??
+      false;
+});
+
+/// A one-terminal report has no terminal breakdown, so fill it in from
+/// the report's own totals.
+MerchantSalesReportResponse _withTerminalRow(
+  MerchantSalesReportResponse r,
+  String tid,
+) => r.terminalBreakdown.isNotEmpty
+    ? r
+    : r.copyWith(
+        terminalBreakdown: [
+          TerminalSummary(
+            tid: tid,
+            totalSales: r.totalSales,
+            transactionCount: r.totalTransactionCount,
+            fees: r.totalFees,
+          ),
+        ],
+      );
+
+bool _isForbidden(Object e) => switch (e) {
+  DioException(:final response) => response?.statusCode == 403,
+  ApiError(:final statusCode) => statusCode == 403,
+  _ => false,
+};
+
+/// Runs a terminal-filtered sales call. A 403 there usually means a picked
+/// terminal moved to another merchant, so refresh the store list and drop
+/// the terminals that are no longer in it; the filter change re-runs the
+/// caller. Anything else (or nothing to drop) is rethrown.
+Future<T> _dropStaleTerminalsOn403<T>(
+  Ref ref,
+  String mid,
+  List<String> tids,
+  Future<T> Function() call,
+) async {
+  try {
+    return await call();
+  } catch (e) {
+    if (tids.isEmpty || !_isForbidden(e)) rethrow;
+    List<TerminalResponse>? fresh;
+    try {
+      fresh = await ref
+          .read(merchantRepositoryProvider)
+          .fetchTerminalsDetailed(mid: mid);
+    } catch (_) {}
+    if (fresh == null) rethrow;
+    ref.invalidate(terminalsProvider);
+    final known = {
+      for (final t in fresh)
+        if ((t.tid ?? '').isNotEmpty) t.tid!,
+    };
+    final kept = tids.where(known.contains).toSet();
+    if (kept.length == tids.length) rethrow;
+    ref.read(salesTerminalFilterProvider.notifier).set(kept);
+    rethrow;
+  }
+}
+
+/// Sales report for the chosen period, terminals and card schemes, with
+/// the previous period's totals.
+///
+/// Dates are always sent as a CUSTOM range matching the app's window: the
+/// backend has no YEARLY period and its WEEKLY spans eight days. Without
+/// `salesFilters`, several terminals are fetched one by one and merged,
+/// and the card-scheme filter is not applied.
+final salesReportProvider = FutureProvider<MerchantSalesReportResponse>((
+  ref,
+) async {
   final mid = ref.watch(_midProvider);
   final period = ref.watch(salesPeriodProvider);
-  if (mid == null || mid.isEmpty) {
-    return Future.error(
-      Exception('No merchant context yet — please re-login.'),
-    );
+  final tids = tidsFromKey(tidsKey(ref.watch(salesTerminalFilterProvider)));
+  final schemes = tidsFromKey(
+    tidsKey(ref.watch(salesCardSchemeFilterProvider)),
+  );
+  final server = ref.watch(salesFiltersSupportedProvider);
+  if (mid == null || mid.isEmpty) throw _noMerchant();
+  final repo = ref.watch(merchantRepositoryProvider);
+  final w = SalesWindow.of(period, DateTime.now());
+
+  Future<MerchantSalesReportResponse> fetch({
+    String? tid,
+    List<String> tids = const [],
+    List<String> schemes = const [],
+  }) => repo.fetchSales(
+    mid: mid,
+    tid: tid,
+    tids: tids,
+    cardSchemes: schemes,
+    period: 'CUSTOM',
+    startDate: w.start,
+    endDate: w.end,
+    compare: true,
+  );
+
+  return _dropStaleTerminalsOn403(ref, mid, tids, () async {
+    if (server) {
+      final r = await fetch(tids: tids, schemes: schemes);
+      return tids.length == 1 ? _withTerminalRow(r, tids.single) : r;
+    }
+    if (tids.length <= 1) {
+      if (tids.isEmpty) return fetch();
+      return _withTerminalRow(await fetch(tid: tids.single), tids.single);
+    }
+    final reports = await Future.wait([
+      for (final tid in tids)
+        fetch(tid: tid).then((r) => _withTerminalRow(r, tid)),
+    ]);
+    return mergeSalesReports(reports);
+  });
+});
+
+/// Transactions in the current and previous sales windows, narrowed to
+/// the filters. Feeds the overview charts, recent list, busy times, fee
+/// summary and per-terminal sparklines. [complete] is false when a window
+/// hit the row cap, so totals drawn from it may be short.
+typedef SalesWindowTxns = ({
+  SalesWindow window,
+  List<TransactionResponse> current,
+  List<TransactionResponse> previous,
+  bool complete,
+});
+
+const _windowRowCap = 2000;
+
+final salesWindowTxnsProvider = FutureProvider<SalesWindowTxns>((ref) async {
+  final mid = ref.watch(_midProvider);
+  final period = ref.watch(salesPeriodProvider);
+  final tids = tidsFromKey(tidsKey(ref.watch(salesTerminalFilterProvider)));
+  final schemes = tidsFromKey(
+    tidsKey(ref.watch(salesCardSchemeFilterProvider)),
+  );
+  final server = ref.watch(salesFiltersSupportedProvider);
+  if (mid == null || mid.isEmpty) throw _noMerchant();
+  final repo = ref.watch(merchantRepositoryProvider);
+  final window = SalesWindow.of(period, DateTime.now());
+  var complete = true;
+
+  Future<List<TransactionResponse>> pages(
+    DateTime start,
+    DateTime end, {
+    String? tid,
+    List<String> tids = const [],
+    List<String> schemes = const [],
+  }) async {
+    final out = <TransactionResponse>[];
+    for (var page = 0; page < 10; page++) {
+      final p = await repo.fetchTransactions(
+        mid: mid,
+        startDate: start,
+        endDate: end,
+        tid: tid,
+        tids: tids,
+        cardSchemes: schemes,
+        page: page,
+        size: 200,
+      );
+      out.addAll(p.content);
+      if (p.last != false) return out;
+      if (out.length >= _windowRowCap) break;
+    }
+    complete = false;
+    return out;
   }
-  return ref
-      .watch(merchantRepositoryProvider)
-      .fetchSales(mid: mid, period: period);
+
+  Future<List<TransactionResponse>> all(DateTime start, DateTime end) async {
+    if (server) return pages(start, end, tids: tids, schemes: schemes);
+    if (tids.length <= 1) {
+      return pages(start, end, tid: tids.isEmpty ? null : tids.single);
+    }
+    // One terminal per call, then merged newest first.
+    final lists = await Future.wait([
+      for (final t in tids) pages(start, end, tid: t),
+    ]);
+    return latestTransactions(lists.expand((l) => l), 1 << 30);
+  }
+
+  final results = await _dropStaleTerminalsOn403(
+    ref,
+    mid,
+    tids,
+    () => Future.wait([
+      all(window.start, window.end),
+      all(window.previousStart, window.previousEnd),
+    ]),
+  );
+  return (
+    window: window,
+    current: results[0],
+    previous: results[1],
+    complete: complete,
+  );
 });
 
 final settlementsProvider = FutureProvider<PageSettlementResponse>((ref) {
@@ -386,6 +608,12 @@ typedef TransactionFilter = ({
   String? last4,
   DateTime start,
   DateTime end,
+
+  /// Terminal ids from [tidsKey]; null for all terminals.
+  String? tids,
+
+  /// Card schemes from [tidsKey]; null for all. Needs `salesFilters`.
+  String? schemes,
 });
 
 typedef SettlementFilter = ({String? status, DateTime? start, DateTime? end});
@@ -423,19 +651,40 @@ const _pageSize = 40;
 
 /// Transactions for a filter, loaded a page at a time. Call [loadMore]
 /// when the list nears its end.
+///
+/// The endpoint filters by one terminal, so a filter on several pages
+/// through each terminal separately and merges them newest first.
 class TransactionsList extends AsyncNotifier<Paged<TransactionResponse>> {
   TransactionsList(this.filter);
   final TransactionFilter filter;
 
-  Future<PageTransactionResponse> _fetch(int page) {
+  // Multi-terminal state: next page and whether more exist, per terminal.
+  final _nextPage = <String, int>{};
+  final _hasMore = <String, bool>{};
+  final _tails = <String, String?>{};
+  final _totals = <String, int>{};
+  var _buffer = <TransactionResponse>[];
+
+  List<String> get _tids => tidsFromKey(filter.tids);
+  bool _server = false;
+
+  /// Several terminals merged on the phone (backend without
+  /// `salesFilters`).
+  bool get _merging => !_server && _tids.length > 1;
+
+  Future<PageTransactionResponse> _fetch(int page, {String? tid}) {
     final mid = ref.read(_midProvider);
     if (mid == null || mid.isEmpty) throw _noMerchant();
+    final tids = _tids;
     return ref
         .read(merchantRepositoryProvider)
         .fetchTransactions(
           mid: mid,
           startDate: filter.start,
           endDate: filter.end,
+          tid: tid ?? (tids.length == 1 ? tids.single : null),
+          tids: _server && tids.length > 1 ? tids : const [],
+          cardSchemes: _server ? tidsFromKey(filter.schemes) : const [],
           status: filter.status,
           last4: filter.last4,
           page: page,
@@ -443,9 +692,59 @@ class TransactionsList extends AsyncNotifier<Paged<TransactionResponse>> {
         );
   }
 
+  /// Fetches the next page of every terminal that has more, then returns
+  /// what is safe to show. Keeps going while too little is visible to
+  /// fill a screen.
+  Future<Paged<TransactionResponse>> _loadMulti() async {
+    for (var round = 0; round < 5; round++) {
+      final pending = [
+        for (final t in _tids)
+          if (_hasMore[t] ?? true) t,
+      ];
+      if (pending.isEmpty) break;
+      final pages = await Future.wait([
+        for (final t in pending) _fetch(_nextPage[t] ?? 0, tid: t),
+      ]);
+      for (var i = 0; i < pending.length; i++) {
+        final t = pending[i];
+        final p = pages[i];
+        _nextPage[t] = (_nextPage[t] ?? 0) + 1;
+        _hasMore[t] = p.last == false && p.content.isNotEmpty;
+        _totals[t] = p.totalElements ?? _totals[t] ?? 0;
+        if (p.content.isNotEmpty) _tails[t] = p.content.last.transactionDate;
+        _buffer.addAll(p.content);
+      }
+      _buffer.sort(
+        (a, b) => (b.transactionDate ?? '').compareTo(a.transactionDate ?? ''),
+      );
+      if (_visible().length >= _pageSize) break;
+    }
+    final more = _tids.any((t) => _hasMore[t] ?? true);
+    return Paged(
+      items: _visible(),
+      page: 0,
+      hasMore: more,
+      total: _totals.values.fold<int>(0, (a, b) => a + b),
+    );
+  }
+
+  List<TransactionResponse> _visible() => mergedVisible(_buffer, [
+    for (final t in _tids)
+      if (_hasMore[t] ?? true) _tails[t],
+  ]);
+
   @override
   Future<Paged<TransactionResponse>> build() async {
     ref.watch(_midProvider);
+    _server = ref.watch(salesFiltersSupportedProvider);
+    if (_merging) {
+      _nextPage.clear();
+      _hasMore.clear();
+      _tails.clear();
+      _totals.clear();
+      _buffer = [];
+      return _loadMulti();
+    }
     final p = await _fetch(0);
     return Paged(
       items: p.content,
@@ -460,6 +759,10 @@ class TransactionsList extends AsyncNotifier<Paged<TransactionResponse>> {
     if (current == null || !current.hasMore || current.loadingMore) return;
     state = AsyncData(current.copyWith(loadingMore: true));
     try {
+      if (_merging) {
+        state = AsyncData(await _loadMulti());
+        return;
+      }
       final p = await _fetch(current.page + 1);
       state = AsyncData(
         current.copyWith(
@@ -542,25 +845,22 @@ final settlementsListProvider =
       SettlementFilter
     >(SettlementsList.new);
 
-/// Every transaction in the last [days] days, following pages until the
-/// backend says it is done (capped at 2000 rows). Powers Insights.
-final allTransactionsProvider =
-    FutureProvider.family<List<TransactionResponse>, int>((ref, days) async {
+/// Every transaction in [w], following pages until the backend says it
+/// is done (capped at 2000 rows). Powers Insights' offline fallback.
+final windowTransactionsProvider =
+    FutureProvider.family<List<TransactionResponse>, DateWindow>((
+      ref,
+      w,
+    ) async {
       final mid = ref.watch(_midProvider);
       if (mid == null || mid.isEmpty) throw _noMerchant();
       final repo = ref.watch(merchantRepositoryProvider);
-      final now = DateTime.now();
-      final start = DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).subtract(Duration(days: days - 1));
       final out = <TransactionResponse>[];
       for (var page = 0; page < 10; page++) {
         final p = await repo.fetchTransactions(
           mid: mid,
-          startDate: start,
-          endDate: now,
+          startDate: w.from,
+          endDate: w.to,
           page: page,
           size: 200,
         );
@@ -570,28 +870,40 @@ final allTransactionsProvider =
       return out;
     });
 
-/// Insights for the last [days] days. Uses the backend's reporting
+/// Every transaction in the last [days] days (see
+/// [windowTransactionsProvider]).
+final allTransactionsProvider =
+    FutureProvider.family<List<TransactionResponse>, int>(
+      (ref, days) =>
+          ref.watch(windowTransactionsProvider(DateWindow.days(days)).future),
+    );
+
+/// Insights for a preset or picked window. Uses the backend's reporting
 /// endpoints (Lagos-time buckets, previous-period comparison) and falls
 /// back to summing the transaction list on the phone if they are not
 /// reachable, so the screen keeps working on older backends.
-final insightsProvider = FutureProvider.family<InsightsStats, int>((
+final insightsProvider = FutureProvider.family<InsightsStats, DateWindow>((
   ref,
-  days,
+  w,
 ) async {
   final mid = ref.watch(_midProvider);
   if (mid == null || mid.isEmpty) throw _noMerchant();
   final repo = ref.watch(merchantRepositoryProvider);
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final start = today.subtract(Duration(days: days - 1));
-  final monthStart = DateTime(now.year, now.month, 1);
+  final realNow = DateTime.now();
+  final today = DateTime(realNow.year, realNow.month, realNow.day);
+  final start = DateTime(w.from.year, w.from.month, w.from.day);
+  final end = DateTime(w.to.year, w.to.month, w.to.day);
+  final days = w.dayCount;
+  // The stats are laid out relative to the window's last day.
+  final now = end.isBefore(today) ? w.to : realNow;
+  final monthStart = DateTime(realNow.year, realNow.month, 1);
   try {
     final results = await Future.wait<Object>([
-      repo.fetchSummaryComparison(mid: mid, start: start, end: today),
-      repo.fetchWeekday(mid: mid, start: start, end: today),
-      repo.fetchHourly(mid: mid, start: start, end: today),
-      repo.fetchByTerminal(mid: mid, start: start, end: today),
-      repo.fetchTimeseries(mid: mid, start: start, end: today),
+      repo.fetchSummaryComparison(mid: mid, start: start, end: end),
+      repo.fetchWeekday(mid: mid, start: start, end: end),
+      repo.fetchHourly(mid: mid, start: start, end: end),
+      repo.fetchByTerminal(mid: mid, start: start, end: end),
+      repo.fetchTimeseries(mid: mid, start: start, end: end),
       repo.fetchTimeseries(mid: mid, start: monthStart, end: today),
     ]);
     return InsightsStats.fromReports(
@@ -607,9 +919,104 @@ final insightsProvider = FutureProvider.family<InsightsStats, int>((
   } on DioException catch (e) {
     // Offline: let the caller show the offline state, not stale maths.
     if (MerchantRepository.isOffline(e)) rethrow;
-    final txns = await ref.watch(allTransactionsProvider(days).future);
+    final txns = await ref.watch(windowTransactionsProvider(w).future);
     return InsightsStats.compute(txns, days, now: now);
   }
+});
+
+/// Card analytics for the Sales period (all terminals: these endpoints
+/// don't take a terminal filter). Each breakdown is fetched on its own;
+/// one the backend doesn't have yet (404/405/501) comes back null and its
+/// card is hidden, so the tab works before and after the engine deploy.
+final cardAnalyticsProvider = FutureProvider<CardAnalytics>((ref) async {
+  final mid = ref.watch(_midProvider);
+  final period = ref.watch(salesPeriodProvider);
+  if (mid == null || mid.isEmpty) throw _noMerchant();
+  final repo = ref.watch(merchantRepositoryProvider);
+  final w = SalesWindow.of(period, DateTime.now());
+
+  Future<T?> optional<T>(Future<T> call) async {
+    try {
+      return await call;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405 || status == 501) return null;
+      rethrow;
+    }
+  }
+
+  Future<List<ApprovalBucket>?> buckets(String name, {int? limit}) => optional(
+    repo.fetchApprovalBuckets(
+      name,
+      mid: mid,
+      start: w.start,
+      end: w.end,
+      limit: limit,
+    ),
+  );
+
+  final r = await Future.wait<Object?>([
+    buckets('by-scheme'),
+    buckets('by-bank', limit: 10),
+    buckets('by-entry-mode'),
+    buckets('by-online-offline'),
+    optional(repo.fetchDeclineGroups(mid: mid, start: w.start, end: w.end)),
+  ]);
+  return CardAnalytics(
+    schemes: r[0] as List<ApprovalBucket>?,
+    banks: r[1] as List<ApprovalBucket>?,
+    entryModes: r[2] as List<ApprovalBucket>?,
+    onlineOffline: r[3] as List<ApprovalBucket>?,
+    declines: r[4] as List<DeclineGroup>?,
+  );
+});
+
+/// Platform-wide card analytics for the Sales period. Only fetched for
+/// ADMIN / SUPER_ADMIN (null for everyone else). A breakdown the backend
+/// refuses (403) or lacks (404/405/501) is null and its card hidden.
+final platformAnalyticsProvider = FutureProvider<PlatformAnalytics?>((
+  ref,
+) async {
+  if (!ref.watch(authControllerProvider.select((a) => a.isPlatformAdmin))) {
+    return null;
+  }
+  final period = ref.watch(salesPeriodProvider);
+  final repo = ref.watch(merchantRepositoryProvider);
+  final w = SalesWindow.of(period, DateTime.now());
+  final (start, end) = (w.start, w.end);
+
+  Future<T?> optional<T>(Future<T> call) async {
+    try {
+      return await call;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (const {403, 404, 405, 501}.contains(status)) return null;
+      rethrow;
+    }
+  }
+
+  final r = await Future.wait<Object?>([
+    optional(repo.fetchAdminApprovalBuckets('by-cvm', start: start, end: end)),
+    optional(
+      repo.fetchAdminApprovalBuckets('by-geography', start: start, end: end),
+    ),
+    optional(repo.fetchAdminFallbackRate(start: start, end: end)),
+    optional(repo.fetchAdminReversalRate(start: start, end: end)),
+    optional(repo.fetchAdminLatency(start: start, end: end)),
+    optional(repo.fetchAdminIssuerLatency(start: start, end: end)),
+    optional(repo.fetchAdminDeclineGroups(start: start, end: end)),
+    optional(repo.fetchAdminRepeatDeclines(start: start, end: end)),
+  ]);
+  return PlatformAnalytics(
+    cvm: r[0] as List<ApprovalBucket>?,
+    geography: r[1] as List<ApprovalBucket>?,
+    fallback: r[2] as RateStat?,
+    reversal: r[3] as RateStat?,
+    latency: r[4] as LatencyStats?,
+    issuers: r[5] as List<IssuerLatency>?,
+    declines: r[6] as List<DeclineGroup>?,
+    repeatDeclines: r[7] as List<RepeatDecline>?,
+  );
 });
 
 final staffProvider = FutureProvider<List<StaffMember>>((ref) {

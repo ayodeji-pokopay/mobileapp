@@ -16,7 +16,9 @@ T _$identity<T>(T value) => value;
 mixin _$TerminalResponse {
 
  String? get id; String? get tid; String? get serialNumber; String? get model; String? get label; String? get status;@LenientBool() bool? get instantSettlement; String? get activatedAt; String? get lastHeartbeat;@LenientNum() num? get todaySales;@LenientInt() int? get todayTransactions;// Terminal health (backend verdict + raw telemetry from heartbeats).
- String? get connectivity; String? get health; List<String> get healthReasons;@LenientInt() int? get batteryPercent;@LenientBool() bool? get charging; String? get connectionType;@LenientInt() int? get signal; String? get printerStatus; String? get appVersion;
+ String? get connectivity; String? get health; List<String> get healthReasons;@LenientInt() int? get batteryPercent;@LenientBool() bool? get charging; String? get connectionType;@LenientInt() int? get signal; String? get printerStatus; String? get appVersion;/// What Pokopay charges on this terminal; null on backends that don't
+/// send it yet.
+ TerminalFees? get fees;
 /// Create a copy of TerminalResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +31,16 @@ $TerminalResponseCopyWith<TerminalResponse> get copyWith => _$TerminalResponseCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TerminalResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.tid, tid) || other.tid == tid)&&(identical(other.serialNumber, serialNumber) || other.serialNumber == serialNumber)&&(identical(other.model, model) || other.model == model)&&(identical(other.label, label) || other.label == label)&&(identical(other.status, status) || other.status == status)&&(identical(other.instantSettlement, instantSettlement) || other.instantSettlement == instantSettlement)&&(identical(other.activatedAt, activatedAt) || other.activatedAt == activatedAt)&&(identical(other.lastHeartbeat, lastHeartbeat) || other.lastHeartbeat == lastHeartbeat)&&(identical(other.todaySales, todaySales) || other.todaySales == todaySales)&&(identical(other.todayTransactions, todayTransactions) || other.todayTransactions == todayTransactions)&&(identical(other.connectivity, connectivity) || other.connectivity == connectivity)&&(identical(other.health, health) || other.health == health)&&const DeepCollectionEquality().equals(other.healthReasons, healthReasons)&&(identical(other.batteryPercent, batteryPercent) || other.batteryPercent == batteryPercent)&&(identical(other.charging, charging) || other.charging == charging)&&(identical(other.connectionType, connectionType) || other.connectionType == connectionType)&&(identical(other.signal, signal) || other.signal == signal)&&(identical(other.printerStatus, printerStatus) || other.printerStatus == printerStatus)&&(identical(other.appVersion, appVersion) || other.appVersion == appVersion));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TerminalResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.tid, tid) || other.tid == tid)&&(identical(other.serialNumber, serialNumber) || other.serialNumber == serialNumber)&&(identical(other.model, model) || other.model == model)&&(identical(other.label, label) || other.label == label)&&(identical(other.status, status) || other.status == status)&&(identical(other.instantSettlement, instantSettlement) || other.instantSettlement == instantSettlement)&&(identical(other.activatedAt, activatedAt) || other.activatedAt == activatedAt)&&(identical(other.lastHeartbeat, lastHeartbeat) || other.lastHeartbeat == lastHeartbeat)&&(identical(other.todaySales, todaySales) || other.todaySales == todaySales)&&(identical(other.todayTransactions, todayTransactions) || other.todayTransactions == todayTransactions)&&(identical(other.connectivity, connectivity) || other.connectivity == connectivity)&&(identical(other.health, health) || other.health == health)&&const DeepCollectionEquality().equals(other.healthReasons, healthReasons)&&(identical(other.batteryPercent, batteryPercent) || other.batteryPercent == batteryPercent)&&(identical(other.charging, charging) || other.charging == charging)&&(identical(other.connectionType, connectionType) || other.connectionType == connectionType)&&(identical(other.signal, signal) || other.signal == signal)&&(identical(other.printerStatus, printerStatus) || other.printerStatus == printerStatus)&&(identical(other.appVersion, appVersion) || other.appVersion == appVersion)&&(identical(other.fees, fees) || other.fees == fees));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,tid,serialNumber,model,label,status,instantSettlement,activatedAt,lastHeartbeat,todaySales,todayTransactions,connectivity,health,const DeepCollectionEquality().hash(healthReasons),batteryPercent,charging,connectionType,signal,printerStatus,appVersion]);
+int get hashCode => Object.hashAll([runtimeType,id,tid,serialNumber,model,label,status,instantSettlement,activatedAt,lastHeartbeat,todaySales,todayTransactions,connectivity,health,const DeepCollectionEquality().hash(healthReasons),batteryPercent,charging,connectionType,signal,printerStatus,appVersion,fees]);
 
 @override
 String toString() {
-  return 'TerminalResponse(id: $id, tid: $tid, serialNumber: $serialNumber, model: $model, label: $label, status: $status, instantSettlement: $instantSettlement, activatedAt: $activatedAt, lastHeartbeat: $lastHeartbeat, todaySales: $todaySales, todayTransactions: $todayTransactions, connectivity: $connectivity, health: $health, healthReasons: $healthReasons, batteryPercent: $batteryPercent, charging: $charging, connectionType: $connectionType, signal: $signal, printerStatus: $printerStatus, appVersion: $appVersion)';
+  return 'TerminalResponse(id: $id, tid: $tid, serialNumber: $serialNumber, model: $model, label: $label, status: $status, instantSettlement: $instantSettlement, activatedAt: $activatedAt, lastHeartbeat: $lastHeartbeat, todaySales: $todaySales, todayTransactions: $todayTransactions, connectivity: $connectivity, health: $health, healthReasons: $healthReasons, batteryPercent: $batteryPercent, charging: $charging, connectionType: $connectionType, signal: $signal, printerStatus: $printerStatus, appVersion: $appVersion, fees: $fees)';
 }
 
 
@@ -49,11 +51,11 @@ abstract mixin class $TerminalResponseCopyWith<$Res>  {
   factory $TerminalResponseCopyWith(TerminalResponse value, $Res Function(TerminalResponse) _then) = _$TerminalResponseCopyWithImpl;
 @useResult
 $Res call({
- String? id, String? tid, String? serialNumber, String? model, String? label, String? status,@LenientBool() bool? instantSettlement, String? activatedAt, String? lastHeartbeat,@LenientNum() num? todaySales,@LenientInt() int? todayTransactions, String? connectivity, String? health, List<String> healthReasons,@LenientInt() int? batteryPercent,@LenientBool() bool? charging, String? connectionType,@LenientInt() int? signal, String? printerStatus, String? appVersion
+ String? id, String? tid, String? serialNumber, String? model, String? label, String? status,@LenientBool() bool? instantSettlement, String? activatedAt, String? lastHeartbeat,@LenientNum() num? todaySales,@LenientInt() int? todayTransactions, String? connectivity, String? health, List<String> healthReasons,@LenientInt() int? batteryPercent,@LenientBool() bool? charging, String? connectionType,@LenientInt() int? signal, String? printerStatus, String? appVersion, TerminalFees? fees
 });
 
 
-
+$TerminalFeesCopyWith<$Res>? get fees;
 
 }
 /// @nodoc
@@ -66,7 +68,7 @@ class _$TerminalResponseCopyWithImpl<$Res>
 
 /// Create a copy of TerminalResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? tid = freezed,Object? serialNumber = freezed,Object? model = freezed,Object? label = freezed,Object? status = freezed,Object? instantSettlement = freezed,Object? activatedAt = freezed,Object? lastHeartbeat = freezed,Object? todaySales = freezed,Object? todayTransactions = freezed,Object? connectivity = freezed,Object? health = freezed,Object? healthReasons = null,Object? batteryPercent = freezed,Object? charging = freezed,Object? connectionType = freezed,Object? signal = freezed,Object? printerStatus = freezed,Object? appVersion = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? tid = freezed,Object? serialNumber = freezed,Object? model = freezed,Object? label = freezed,Object? status = freezed,Object? instantSettlement = freezed,Object? activatedAt = freezed,Object? lastHeartbeat = freezed,Object? todaySales = freezed,Object? todayTransactions = freezed,Object? connectivity = freezed,Object? health = freezed,Object? healthReasons = null,Object? batteryPercent = freezed,Object? charging = freezed,Object? connectionType = freezed,Object? signal = freezed,Object? printerStatus = freezed,Object? appVersion = freezed,Object? fees = freezed,}) {
   return _then(_self.copyWith(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,tid: freezed == tid ? _self.tid : tid // ignore: cast_nullable_to_non_nullable
@@ -88,10 +90,23 @@ as bool?,connectionType: freezed == connectionType ? _self.connectionType : conn
 as String?,signal: freezed == signal ? _self.signal : signal // ignore: cast_nullable_to_non_nullable
 as int?,printerStatus: freezed == printerStatus ? _self.printerStatus : printerStatus // ignore: cast_nullable_to_non_nullable
 as String?,appVersion: freezed == appVersion ? _self.appVersion : appVersion // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,fees: freezed == fees ? _self.fees : fees // ignore: cast_nullable_to_non_nullable
+as TerminalFees?,
   ));
 }
+/// Create a copy of TerminalResponse
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TerminalFeesCopyWith<$Res>? get fees {
+    if (_self.fees == null) {
+    return null;
+  }
 
+  return $TerminalFeesCopyWith<$Res>(_self.fees!, (value) {
+    return _then(_self.copyWith(fees: value));
+  });
+}
 }
 
 
@@ -173,10 +188,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String? tid,  String? serialNumber,  String? model,  String? label,  String? status, @LenientBool()  bool? instantSettlement,  String? activatedAt,  String? lastHeartbeat, @LenientNum()  num? todaySales, @LenientInt()  int? todayTransactions,  String? connectivity,  String? health,  List<String> healthReasons, @LenientInt()  int? batteryPercent, @LenientBool()  bool? charging,  String? connectionType, @LenientInt()  int? signal,  String? printerStatus,  String? appVersion)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String? tid,  String? serialNumber,  String? model,  String? label,  String? status, @LenientBool()  bool? instantSettlement,  String? activatedAt,  String? lastHeartbeat, @LenientNum()  num? todaySales, @LenientInt()  int? todayTransactions,  String? connectivity,  String? health,  List<String> healthReasons, @LenientInt()  int? batteryPercent, @LenientBool()  bool? charging,  String? connectionType, @LenientInt()  int? signal,  String? printerStatus,  String? appVersion,  TerminalFees? fees)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TerminalResponse() when $default != null:
-return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_that.status,_that.instantSettlement,_that.activatedAt,_that.lastHeartbeat,_that.todaySales,_that.todayTransactions,_that.connectivity,_that.health,_that.healthReasons,_that.batteryPercent,_that.charging,_that.connectionType,_that.signal,_that.printerStatus,_that.appVersion);case _:
+return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_that.status,_that.instantSettlement,_that.activatedAt,_that.lastHeartbeat,_that.todaySales,_that.todayTransactions,_that.connectivity,_that.health,_that.healthReasons,_that.batteryPercent,_that.charging,_that.connectionType,_that.signal,_that.printerStatus,_that.appVersion,_that.fees);case _:
   return orElse();
 
 }
@@ -194,10 +209,10 @@ return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String? tid,  String? serialNumber,  String? model,  String? label,  String? status, @LenientBool()  bool? instantSettlement,  String? activatedAt,  String? lastHeartbeat, @LenientNum()  num? todaySales, @LenientInt()  int? todayTransactions,  String? connectivity,  String? health,  List<String> healthReasons, @LenientInt()  int? batteryPercent, @LenientBool()  bool? charging,  String? connectionType, @LenientInt()  int? signal,  String? printerStatus,  String? appVersion)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String? tid,  String? serialNumber,  String? model,  String? label,  String? status, @LenientBool()  bool? instantSettlement,  String? activatedAt,  String? lastHeartbeat, @LenientNum()  num? todaySales, @LenientInt()  int? todayTransactions,  String? connectivity,  String? health,  List<String> healthReasons, @LenientInt()  int? batteryPercent, @LenientBool()  bool? charging,  String? connectionType, @LenientInt()  int? signal,  String? printerStatus,  String? appVersion,  TerminalFees? fees)  $default,) {final _that = this;
 switch (_that) {
 case _TerminalResponse():
-return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_that.status,_that.instantSettlement,_that.activatedAt,_that.lastHeartbeat,_that.todaySales,_that.todayTransactions,_that.connectivity,_that.health,_that.healthReasons,_that.batteryPercent,_that.charging,_that.connectionType,_that.signal,_that.printerStatus,_that.appVersion);case _:
+return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_that.status,_that.instantSettlement,_that.activatedAt,_that.lastHeartbeat,_that.todaySales,_that.todayTransactions,_that.connectivity,_that.health,_that.healthReasons,_that.batteryPercent,_that.charging,_that.connectionType,_that.signal,_that.printerStatus,_that.appVersion,_that.fees);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -214,10 +229,10 @@ return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String? tid,  String? serialNumber,  String? model,  String? label,  String? status, @LenientBool()  bool? instantSettlement,  String? activatedAt,  String? lastHeartbeat, @LenientNum()  num? todaySales, @LenientInt()  int? todayTransactions,  String? connectivity,  String? health,  List<String> healthReasons, @LenientInt()  int? batteryPercent, @LenientBool()  bool? charging,  String? connectionType, @LenientInt()  int? signal,  String? printerStatus,  String? appVersion)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String? tid,  String? serialNumber,  String? model,  String? label,  String? status, @LenientBool()  bool? instantSettlement,  String? activatedAt,  String? lastHeartbeat, @LenientNum()  num? todaySales, @LenientInt()  int? todayTransactions,  String? connectivity,  String? health,  List<String> healthReasons, @LenientInt()  int? batteryPercent, @LenientBool()  bool? charging,  String? connectionType, @LenientInt()  int? signal,  String? printerStatus,  String? appVersion,  TerminalFees? fees)?  $default,) {final _that = this;
 switch (_that) {
 case _TerminalResponse() when $default != null:
-return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_that.status,_that.instantSettlement,_that.activatedAt,_that.lastHeartbeat,_that.todaySales,_that.todayTransactions,_that.connectivity,_that.health,_that.healthReasons,_that.batteryPercent,_that.charging,_that.connectionType,_that.signal,_that.printerStatus,_that.appVersion);case _:
+return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_that.status,_that.instantSettlement,_that.activatedAt,_that.lastHeartbeat,_that.todaySales,_that.todayTransactions,_that.connectivity,_that.health,_that.healthReasons,_that.batteryPercent,_that.charging,_that.connectionType,_that.signal,_that.printerStatus,_that.appVersion,_that.fees);case _:
   return null;
 
 }
@@ -229,7 +244,7 @@ return $default(_that.id,_that.tid,_that.serialNumber,_that.model,_that.label,_t
 @JsonSerializable()
 
 class _TerminalResponse implements TerminalResponse {
-  const _TerminalResponse({this.id, this.tid, this.serialNumber, this.model, this.label, this.status, @LenientBool() this.instantSettlement, this.activatedAt, this.lastHeartbeat, @LenientNum() this.todaySales, @LenientInt() this.todayTransactions, this.connectivity, this.health, final  List<String> healthReasons = const <String>[], @LenientInt() this.batteryPercent, @LenientBool() this.charging, this.connectionType, @LenientInt() this.signal, this.printerStatus, this.appVersion}): _healthReasons = healthReasons;
+  const _TerminalResponse({this.id, this.tid, this.serialNumber, this.model, this.label, this.status, @LenientBool() this.instantSettlement, this.activatedAt, this.lastHeartbeat, @LenientNum() this.todaySales, @LenientInt() this.todayTransactions, this.connectivity, this.health, final  List<String> healthReasons = const <String>[], @LenientInt() this.batteryPercent, @LenientBool() this.charging, this.connectionType, @LenientInt() this.signal, this.printerStatus, this.appVersion, this.fees}): _healthReasons = healthReasons;
   factory _TerminalResponse.fromJson(Map<String, dynamic> json) => _$TerminalResponseFromJson(json);
 
 @override final  String? id;
@@ -259,6 +274,9 @@ class _TerminalResponse implements TerminalResponse {
 @override@LenientInt() final  int? signal;
 @override final  String? printerStatus;
 @override final  String? appVersion;
+/// What Pokopay charges on this terminal; null on backends that don't
+/// send it yet.
+@override final  TerminalFees? fees;
 
 /// Create a copy of TerminalResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -273,16 +291,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TerminalResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.tid, tid) || other.tid == tid)&&(identical(other.serialNumber, serialNumber) || other.serialNumber == serialNumber)&&(identical(other.model, model) || other.model == model)&&(identical(other.label, label) || other.label == label)&&(identical(other.status, status) || other.status == status)&&(identical(other.instantSettlement, instantSettlement) || other.instantSettlement == instantSettlement)&&(identical(other.activatedAt, activatedAt) || other.activatedAt == activatedAt)&&(identical(other.lastHeartbeat, lastHeartbeat) || other.lastHeartbeat == lastHeartbeat)&&(identical(other.todaySales, todaySales) || other.todaySales == todaySales)&&(identical(other.todayTransactions, todayTransactions) || other.todayTransactions == todayTransactions)&&(identical(other.connectivity, connectivity) || other.connectivity == connectivity)&&(identical(other.health, health) || other.health == health)&&const DeepCollectionEquality().equals(other._healthReasons, _healthReasons)&&(identical(other.batteryPercent, batteryPercent) || other.batteryPercent == batteryPercent)&&(identical(other.charging, charging) || other.charging == charging)&&(identical(other.connectionType, connectionType) || other.connectionType == connectionType)&&(identical(other.signal, signal) || other.signal == signal)&&(identical(other.printerStatus, printerStatus) || other.printerStatus == printerStatus)&&(identical(other.appVersion, appVersion) || other.appVersion == appVersion));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TerminalResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.tid, tid) || other.tid == tid)&&(identical(other.serialNumber, serialNumber) || other.serialNumber == serialNumber)&&(identical(other.model, model) || other.model == model)&&(identical(other.label, label) || other.label == label)&&(identical(other.status, status) || other.status == status)&&(identical(other.instantSettlement, instantSettlement) || other.instantSettlement == instantSettlement)&&(identical(other.activatedAt, activatedAt) || other.activatedAt == activatedAt)&&(identical(other.lastHeartbeat, lastHeartbeat) || other.lastHeartbeat == lastHeartbeat)&&(identical(other.todaySales, todaySales) || other.todaySales == todaySales)&&(identical(other.todayTransactions, todayTransactions) || other.todayTransactions == todayTransactions)&&(identical(other.connectivity, connectivity) || other.connectivity == connectivity)&&(identical(other.health, health) || other.health == health)&&const DeepCollectionEquality().equals(other._healthReasons, _healthReasons)&&(identical(other.batteryPercent, batteryPercent) || other.batteryPercent == batteryPercent)&&(identical(other.charging, charging) || other.charging == charging)&&(identical(other.connectionType, connectionType) || other.connectionType == connectionType)&&(identical(other.signal, signal) || other.signal == signal)&&(identical(other.printerStatus, printerStatus) || other.printerStatus == printerStatus)&&(identical(other.appVersion, appVersion) || other.appVersion == appVersion)&&(identical(other.fees, fees) || other.fees == fees));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,tid,serialNumber,model,label,status,instantSettlement,activatedAt,lastHeartbeat,todaySales,todayTransactions,connectivity,health,const DeepCollectionEquality().hash(_healthReasons),batteryPercent,charging,connectionType,signal,printerStatus,appVersion]);
+int get hashCode => Object.hashAll([runtimeType,id,tid,serialNumber,model,label,status,instantSettlement,activatedAt,lastHeartbeat,todaySales,todayTransactions,connectivity,health,const DeepCollectionEquality().hash(_healthReasons),batteryPercent,charging,connectionType,signal,printerStatus,appVersion,fees]);
 
 @override
 String toString() {
-  return 'TerminalResponse(id: $id, tid: $tid, serialNumber: $serialNumber, model: $model, label: $label, status: $status, instantSettlement: $instantSettlement, activatedAt: $activatedAt, lastHeartbeat: $lastHeartbeat, todaySales: $todaySales, todayTransactions: $todayTransactions, connectivity: $connectivity, health: $health, healthReasons: $healthReasons, batteryPercent: $batteryPercent, charging: $charging, connectionType: $connectionType, signal: $signal, printerStatus: $printerStatus, appVersion: $appVersion)';
+  return 'TerminalResponse(id: $id, tid: $tid, serialNumber: $serialNumber, model: $model, label: $label, status: $status, instantSettlement: $instantSettlement, activatedAt: $activatedAt, lastHeartbeat: $lastHeartbeat, todaySales: $todaySales, todayTransactions: $todayTransactions, connectivity: $connectivity, health: $health, healthReasons: $healthReasons, batteryPercent: $batteryPercent, charging: $charging, connectionType: $connectionType, signal: $signal, printerStatus: $printerStatus, appVersion: $appVersion, fees: $fees)';
 }
 
 
@@ -293,11 +311,11 @@ abstract mixin class _$TerminalResponseCopyWith<$Res> implements $TerminalRespon
   factory _$TerminalResponseCopyWith(_TerminalResponse value, $Res Function(_TerminalResponse) _then) = __$TerminalResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String? id, String? tid, String? serialNumber, String? model, String? label, String? status,@LenientBool() bool? instantSettlement, String? activatedAt, String? lastHeartbeat,@LenientNum() num? todaySales,@LenientInt() int? todayTransactions, String? connectivity, String? health, List<String> healthReasons,@LenientInt() int? batteryPercent,@LenientBool() bool? charging, String? connectionType,@LenientInt() int? signal, String? printerStatus, String? appVersion
+ String? id, String? tid, String? serialNumber, String? model, String? label, String? status,@LenientBool() bool? instantSettlement, String? activatedAt, String? lastHeartbeat,@LenientNum() num? todaySales,@LenientInt() int? todayTransactions, String? connectivity, String? health, List<String> healthReasons,@LenientInt() int? batteryPercent,@LenientBool() bool? charging, String? connectionType,@LenientInt() int? signal, String? printerStatus, String? appVersion, TerminalFees? fees
 });
 
 
-
+@override $TerminalFeesCopyWith<$Res>? get fees;
 
 }
 /// @nodoc
@@ -310,7 +328,7 @@ class __$TerminalResponseCopyWithImpl<$Res>
 
 /// Create a copy of TerminalResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? tid = freezed,Object? serialNumber = freezed,Object? model = freezed,Object? label = freezed,Object? status = freezed,Object? instantSettlement = freezed,Object? activatedAt = freezed,Object? lastHeartbeat = freezed,Object? todaySales = freezed,Object? todayTransactions = freezed,Object? connectivity = freezed,Object? health = freezed,Object? healthReasons = null,Object? batteryPercent = freezed,Object? charging = freezed,Object? connectionType = freezed,Object? signal = freezed,Object? printerStatus = freezed,Object? appVersion = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? tid = freezed,Object? serialNumber = freezed,Object? model = freezed,Object? label = freezed,Object? status = freezed,Object? instantSettlement = freezed,Object? activatedAt = freezed,Object? lastHeartbeat = freezed,Object? todaySales = freezed,Object? todayTransactions = freezed,Object? connectivity = freezed,Object? health = freezed,Object? healthReasons = null,Object? batteryPercent = freezed,Object? charging = freezed,Object? connectionType = freezed,Object? signal = freezed,Object? printerStatus = freezed,Object? appVersion = freezed,Object? fees = freezed,}) {
   return _then(_TerminalResponse(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,tid: freezed == tid ? _self.tid : tid // ignore: cast_nullable_to_non_nullable
@@ -332,7 +350,572 @@ as bool?,connectionType: freezed == connectionType ? _self.connectionType : conn
 as String?,signal: freezed == signal ? _self.signal : signal // ignore: cast_nullable_to_non_nullable
 as int?,printerStatus: freezed == printerStatus ? _self.printerStatus : printerStatus // ignore: cast_nullable_to_non_nullable
 as String?,appVersion: freezed == appVersion ? _self.appVersion : appVersion // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,fees: freezed == fees ? _self.fees : fees // ignore: cast_nullable_to_non_nullable
+as TerminalFees?,
+  ));
+}
+
+/// Create a copy of TerminalResponse
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TerminalFeesCopyWith<$Res>? get fees {
+    if (_self.fees == null) {
+    return null;
+  }
+
+  return $TerminalFeesCopyWith<$Res>(_self.fees!, (value) {
+    return _then(_self.copyWith(fees: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$TerminalFees {
+
+/// PERCENTAGE, FLAT, TIERED or NONE.
+ String? get feeType;@LenientNum() num? get percentage;@LenientNum() num? get capAmount;@LenientNum() num? get flatFee; List<FeeTierInfo> get tiers;
+/// Create a copy of TerminalFees
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TerminalFeesCopyWith<TerminalFees> get copyWith => _$TerminalFeesCopyWithImpl<TerminalFees>(this as TerminalFees, _$identity);
+
+  /// Serializes this TerminalFees to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TerminalFees&&(identical(other.feeType, feeType) || other.feeType == feeType)&&(identical(other.percentage, percentage) || other.percentage == percentage)&&(identical(other.capAmount, capAmount) || other.capAmount == capAmount)&&(identical(other.flatFee, flatFee) || other.flatFee == flatFee)&&const DeepCollectionEquality().equals(other.tiers, tiers));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,feeType,percentage,capAmount,flatFee,const DeepCollectionEquality().hash(tiers));
+
+@override
+String toString() {
+  return 'TerminalFees(feeType: $feeType, percentage: $percentage, capAmount: $capAmount, flatFee: $flatFee, tiers: $tiers)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TerminalFeesCopyWith<$Res>  {
+  factory $TerminalFeesCopyWith(TerminalFees value, $Res Function(TerminalFees) _then) = _$TerminalFeesCopyWithImpl;
+@useResult
+$Res call({
+ String? feeType,@LenientNum() num? percentage,@LenientNum() num? capAmount,@LenientNum() num? flatFee, List<FeeTierInfo> tiers
+});
+
+
+
+
+}
+/// @nodoc
+class _$TerminalFeesCopyWithImpl<$Res>
+    implements $TerminalFeesCopyWith<$Res> {
+  _$TerminalFeesCopyWithImpl(this._self, this._then);
+
+  final TerminalFees _self;
+  final $Res Function(TerminalFees) _then;
+
+/// Create a copy of TerminalFees
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? feeType = freezed,Object? percentage = freezed,Object? capAmount = freezed,Object? flatFee = freezed,Object? tiers = null,}) {
+  return _then(_self.copyWith(
+feeType: freezed == feeType ? _self.feeType : feeType // ignore: cast_nullable_to_non_nullable
+as String?,percentage: freezed == percentage ? _self.percentage : percentage // ignore: cast_nullable_to_non_nullable
+as num?,capAmount: freezed == capAmount ? _self.capAmount : capAmount // ignore: cast_nullable_to_non_nullable
+as num?,flatFee: freezed == flatFee ? _self.flatFee : flatFee // ignore: cast_nullable_to_non_nullable
+as num?,tiers: null == tiers ? _self.tiers : tiers // ignore: cast_nullable_to_non_nullable
+as List<FeeTierInfo>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TerminalFees].
+extension TerminalFeesPatterns on TerminalFees {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TerminalFees value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TerminalFees() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TerminalFees value)  $default,){
+final _that = this;
+switch (_that) {
+case _TerminalFees():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TerminalFees value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TerminalFees() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? feeType, @LenientNum()  num? percentage, @LenientNum()  num? capAmount, @LenientNum()  num? flatFee,  List<FeeTierInfo> tiers)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TerminalFees() when $default != null:
+return $default(_that.feeType,_that.percentage,_that.capAmount,_that.flatFee,_that.tiers);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? feeType, @LenientNum()  num? percentage, @LenientNum()  num? capAmount, @LenientNum()  num? flatFee,  List<FeeTierInfo> tiers)  $default,) {final _that = this;
+switch (_that) {
+case _TerminalFees():
+return $default(_that.feeType,_that.percentage,_that.capAmount,_that.flatFee,_that.tiers);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? feeType, @LenientNum()  num? percentage, @LenientNum()  num? capAmount, @LenientNum()  num? flatFee,  List<FeeTierInfo> tiers)?  $default,) {final _that = this;
+switch (_that) {
+case _TerminalFees() when $default != null:
+return $default(_that.feeType,_that.percentage,_that.capAmount,_that.flatFee,_that.tiers);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _TerminalFees implements TerminalFees {
+  const _TerminalFees({this.feeType, @LenientNum() this.percentage, @LenientNum() this.capAmount, @LenientNum() this.flatFee, final  List<FeeTierInfo> tiers = const <FeeTierInfo>[]}): _tiers = tiers;
+  factory _TerminalFees.fromJson(Map<String, dynamic> json) => _$TerminalFeesFromJson(json);
+
+/// PERCENTAGE, FLAT, TIERED or NONE.
+@override final  String? feeType;
+@override@LenientNum() final  num? percentage;
+@override@LenientNum() final  num? capAmount;
+@override@LenientNum() final  num? flatFee;
+ final  List<FeeTierInfo> _tiers;
+@override@JsonKey() List<FeeTierInfo> get tiers {
+  if (_tiers is EqualUnmodifiableListView) return _tiers;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tiers);
+}
+
+
+/// Create a copy of TerminalFees
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TerminalFeesCopyWith<_TerminalFees> get copyWith => __$TerminalFeesCopyWithImpl<_TerminalFees>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$TerminalFeesToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TerminalFees&&(identical(other.feeType, feeType) || other.feeType == feeType)&&(identical(other.percentage, percentage) || other.percentage == percentage)&&(identical(other.capAmount, capAmount) || other.capAmount == capAmount)&&(identical(other.flatFee, flatFee) || other.flatFee == flatFee)&&const DeepCollectionEquality().equals(other._tiers, _tiers));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,feeType,percentage,capAmount,flatFee,const DeepCollectionEquality().hash(_tiers));
+
+@override
+String toString() {
+  return 'TerminalFees(feeType: $feeType, percentage: $percentage, capAmount: $capAmount, flatFee: $flatFee, tiers: $tiers)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TerminalFeesCopyWith<$Res> implements $TerminalFeesCopyWith<$Res> {
+  factory _$TerminalFeesCopyWith(_TerminalFees value, $Res Function(_TerminalFees) _then) = __$TerminalFeesCopyWithImpl;
+@override @useResult
+$Res call({
+ String? feeType,@LenientNum() num? percentage,@LenientNum() num? capAmount,@LenientNum() num? flatFee, List<FeeTierInfo> tiers
+});
+
+
+
+
+}
+/// @nodoc
+class __$TerminalFeesCopyWithImpl<$Res>
+    implements _$TerminalFeesCopyWith<$Res> {
+  __$TerminalFeesCopyWithImpl(this._self, this._then);
+
+  final _TerminalFees _self;
+  final $Res Function(_TerminalFees) _then;
+
+/// Create a copy of TerminalFees
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? feeType = freezed,Object? percentage = freezed,Object? capAmount = freezed,Object? flatFee = freezed,Object? tiers = null,}) {
+  return _then(_TerminalFees(
+feeType: freezed == feeType ? _self.feeType : feeType // ignore: cast_nullable_to_non_nullable
+as String?,percentage: freezed == percentage ? _self.percentage : percentage // ignore: cast_nullable_to_non_nullable
+as num?,capAmount: freezed == capAmount ? _self.capAmount : capAmount // ignore: cast_nullable_to_non_nullable
+as num?,flatFee: freezed == flatFee ? _self.flatFee : flatFee // ignore: cast_nullable_to_non_nullable
+as num?,tiers: null == tiers ? _self._tiers : tiers // ignore: cast_nullable_to_non_nullable
+as List<FeeTierInfo>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$FeeTierInfo {
+
+@LenientNum() num? get from;@LenientNum() num? get to;@LenientNum() num? get percentage;
+/// Create a copy of FeeTierInfo
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FeeTierInfoCopyWith<FeeTierInfo> get copyWith => _$FeeTierInfoCopyWithImpl<FeeTierInfo>(this as FeeTierInfo, _$identity);
+
+  /// Serializes this FeeTierInfo to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FeeTierInfo&&(identical(other.from, from) || other.from == from)&&(identical(other.to, to) || other.to == to)&&(identical(other.percentage, percentage) || other.percentage == percentage));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,from,to,percentage);
+
+@override
+String toString() {
+  return 'FeeTierInfo(from: $from, to: $to, percentage: $percentage)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FeeTierInfoCopyWith<$Res>  {
+  factory $FeeTierInfoCopyWith(FeeTierInfo value, $Res Function(FeeTierInfo) _then) = _$FeeTierInfoCopyWithImpl;
+@useResult
+$Res call({
+@LenientNum() num? from,@LenientNum() num? to,@LenientNum() num? percentage
+});
+
+
+
+
+}
+/// @nodoc
+class _$FeeTierInfoCopyWithImpl<$Res>
+    implements $FeeTierInfoCopyWith<$Res> {
+  _$FeeTierInfoCopyWithImpl(this._self, this._then);
+
+  final FeeTierInfo _self;
+  final $Res Function(FeeTierInfo) _then;
+
+/// Create a copy of FeeTierInfo
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? from = freezed,Object? to = freezed,Object? percentage = freezed,}) {
+  return _then(_self.copyWith(
+from: freezed == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
+as num?,to: freezed == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
+as num?,percentage: freezed == percentage ? _self.percentage : percentage // ignore: cast_nullable_to_non_nullable
+as num?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [FeeTierInfo].
+extension FeeTierInfoPatterns on FeeTierInfo {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _FeeTierInfo value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _FeeTierInfo() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _FeeTierInfo value)  $default,){
+final _that = this;
+switch (_that) {
+case _FeeTierInfo():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _FeeTierInfo value)?  $default,){
+final _that = this;
+switch (_that) {
+case _FeeTierInfo() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@LenientNum()  num? from, @LenientNum()  num? to, @LenientNum()  num? percentage)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _FeeTierInfo() when $default != null:
+return $default(_that.from,_that.to,_that.percentage);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@LenientNum()  num? from, @LenientNum()  num? to, @LenientNum()  num? percentage)  $default,) {final _that = this;
+switch (_that) {
+case _FeeTierInfo():
+return $default(_that.from,_that.to,_that.percentage);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@LenientNum()  num? from, @LenientNum()  num? to, @LenientNum()  num? percentage)?  $default,) {final _that = this;
+switch (_that) {
+case _FeeTierInfo() when $default != null:
+return $default(_that.from,_that.to,_that.percentage);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _FeeTierInfo implements FeeTierInfo {
+  const _FeeTierInfo({@LenientNum() this.from, @LenientNum() this.to, @LenientNum() this.percentage});
+  factory _FeeTierInfo.fromJson(Map<String, dynamic> json) => _$FeeTierInfoFromJson(json);
+
+@override@LenientNum() final  num? from;
+@override@LenientNum() final  num? to;
+@override@LenientNum() final  num? percentage;
+
+/// Create a copy of FeeTierInfo
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$FeeTierInfoCopyWith<_FeeTierInfo> get copyWith => __$FeeTierInfoCopyWithImpl<_FeeTierInfo>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$FeeTierInfoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FeeTierInfo&&(identical(other.from, from) || other.from == from)&&(identical(other.to, to) || other.to == to)&&(identical(other.percentage, percentage) || other.percentage == percentage));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,from,to,percentage);
+
+@override
+String toString() {
+  return 'FeeTierInfo(from: $from, to: $to, percentage: $percentage)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$FeeTierInfoCopyWith<$Res> implements $FeeTierInfoCopyWith<$Res> {
+  factory _$FeeTierInfoCopyWith(_FeeTierInfo value, $Res Function(_FeeTierInfo) _then) = __$FeeTierInfoCopyWithImpl;
+@override @useResult
+$Res call({
+@LenientNum() num? from,@LenientNum() num? to,@LenientNum() num? percentage
+});
+
+
+
+
+}
+/// @nodoc
+class __$FeeTierInfoCopyWithImpl<$Res>
+    implements _$FeeTierInfoCopyWith<$Res> {
+  __$FeeTierInfoCopyWithImpl(this._self, this._then);
+
+  final _FeeTierInfo _self;
+  final $Res Function(_FeeTierInfo) _then;
+
+/// Create a copy of FeeTierInfo
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? from = freezed,Object? to = freezed,Object? percentage = freezed,}) {
+  return _then(_FeeTierInfo(
+from: freezed == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
+as num?,to: freezed == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
+as num?,percentage: freezed == percentage ? _self.percentage : percentage // ignore: cast_nullable_to_non_nullable
+as num?,
   ));
 }
 

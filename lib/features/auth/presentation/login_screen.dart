@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -81,8 +82,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
     if (!mounted) return;
     setState(() => _submitting = false);
+    final auth = ref.read(authControllerProvider);
+    // Password accepted (signed in, or on to 2FA): let iOS offer to save it
+    // to the keychain. A wrong password is never offered for saving.
+    if (ok || auth.errorCode == AuthException.mfaRequired) {
+      TextInput.finishAutofillContext();
+    }
     if (!ok) {
-      final auth = ref.read(authControllerProvider);
       if (auth.errorCode == AuthException.mfaRequired) {
         // Password accepted: finish with the second factor (2FA is required
         // for every account).
@@ -155,239 +161,247 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: IntrinsicHeight(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 28),
-                        const Center(child: PokopayMark()),
-                        const SizedBox(height: 40),
-                        Text(
-                          l10n.loginWelcome,
-                          style: AppText.display(size: 34),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.loginSubtitle,
-                          style: AppText.body(
-                            size: 16,
-                            color: AppColors.textSecondary,
+                  // One AutoFill context for email + password, so iOS can offer saved
+                  // passwords (with Face ID) and save new ones after sign-in.
+                  child: AutofillGroup(
+                    onDisposeAction: AutofillContextAction.cancel,
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 28),
+                          const Center(child: PokopayMark()),
+                          const SizedBox(height: 40),
+                          Text(
+                            l10n.loginWelcome,
+                            style: AppText.display(size: 34),
                           ),
-                        ),
-                        if (sessionExpired) ...[
-                          const SizedBox(height: 16),
-                          _Notice(text: l10n.loginSessionExpired),
-                        ] else if (idleSignedOut) ...[
-                          const SizedBox(height: 16),
-                          _Notice(text: l10n.loginIdleSignedOut),
-                        ],
-                        const SizedBox(height: 32),
-                        _FieldLabel(l10n.loginEmailLabel),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _emailCtrl,
-                          keyboardType: TextInputType.emailAddress,
-                          autocorrect: false,
-                          autofillHints: const [AutofillHints.email],
-                          textInputAction: TextInputAction.next,
-                          style: AppText.body(size: 16),
-                          decoration: InputDecoration(
-                            hintText: l10n.loginEmailHint,
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.loginSubtitle,
+                            style: AppText.body(
+                              size: 16,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return l10n.validationEmailRequired;
-                            }
-                            if (!v.contains('@')) {
-                              return l10n.validationEmailInvalid;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _FieldLabel(l10n.loginPasswordLabel),
-                            TextButton(
-                              onPressed: () => context.push(
-                                '${AppRoutes.forgotPassword}?email=${Uri.encodeComponent(_emailCtrl.text.trim())}',
+                          if (sessionExpired) ...[
+                            const SizedBox(height: 16),
+                            _Notice(text: l10n.loginSessionExpired),
+                          ] else if (idleSignedOut) ...[
+                            const SizedBox(height: 16),
+                            _Notice(text: l10n.loginIdleSignedOut),
+                          ],
+                          const SizedBox(height: 32),
+                          _FieldLabel(l10n.loginEmailLabel),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            autocorrect: false,
+                            autofillHints: const [AutofillHints.email],
+                            textInputAction: TextInputAction.next,
+                            style: AppText.body(size: 16),
+                            decoration: InputDecoration(
+                              hintText: l10n.loginEmailHint,
+                            ),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return l10n.validationEmailRequired;
+                              }
+                              if (!v.contains('@')) {
+                                return l10n.validationEmailInvalid;
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _FieldLabel(l10n.loginPasswordLabel),
+                              TextButton(
+                                onPressed: () => context.push(
+                                  '${AppRoutes.forgotPassword}?email=${Uri.encodeComponent(_emailCtrl.text.trim())}',
+                                ),
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(0, 0),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text(l10n.loginForgot),
                               ),
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: const Size(0, 0),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _passwordCtrl,
+                            obscureText: _obscure,
+                            autofillHints: const [AutofillHints.password],
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _submit(),
+                            style: AppText.body(size: 16),
+                            decoration: InputDecoration(
+                              hintText: '••••••••',
+                              suffixIcon: IconButton(
+                                splashRadius: 20,
+                                tooltip: _obscure
+                                    ? l10n.showPassword
+                                    : l10n.hidePassword,
+                                icon: Icon(
+                                  _obscure
+                                      ? LucideIcons.eye
+                                      : LucideIcons.eyeOff,
+                                  size: 20,
+                                  color: AppColors.textTertiary,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
                               ),
-                              child: Text(l10n.loginForgot),
+                            ),
+                            validator: (v) => (v == null || v.isEmpty)
+                                ? l10n.validationPasswordRequired
+                                : null,
+                          ),
+                          if (bioAvailable) ...[
+                            const SizedBox(height: 14),
+                            GestureDetector(
+                              onTap: () => setState(
+                                () => _enableBiometric = !_enableBiometric,
+                              ),
+                              behavior: HitTestBehavior.opaque,
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: Checkbox(
+                                      value: _enableBiometric,
+                                      onChanged: (v) => setState(
+                                        () => _enableBiometric = v ?? false,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.loginEnableBiometric,
+                                      style: AppText.body(
+                                        size: 14,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _passwordCtrl,
-                          obscureText: _obscure,
-                          autofillHints: const [AutofillHints.password],
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _submit(),
-                          style: AppText.body(size: 16),
-                          decoration: InputDecoration(
-                            hintText: '••••••••',
-                            suffixIcon: IconButton(
-                              splashRadius: 20,
-                              tooltip: _obscure
-                                  ? l10n.showPassword
-                                  : l10n.hidePassword,
-                              icon: Icon(
-                                _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
-                                size: 20,
-                                color: AppColors.textTertiary,
-                              ),
+                          const SizedBox(height: 24),
+                          ElevatedButton(
+                            onPressed: _submitting ? null : _submit,
+                            child: _submitting
+                                ? Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation(
+                                            Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        l10n.loginSigningIn,
+                                        style: AppText.body(
+                                          size: 16,
+                                          weight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Text(l10n.loginButton),
+                          ),
+                          const SizedBox(height: 12),
+                          Center(
+                            child: TextButton(
                               onPressed: () =>
-                                  setState(() => _obscure = !_obscure),
+                                  context.push(AppRoutes.acceptInvite),
+                              child: Text(
+                                l10n.loginHaveInvite,
+                                textAlign: TextAlign.center,
+                                style: AppText.body(
+                                  size: 13,
+                                  weight: FontWeight.w600,
+                                  color: AppColors.primary,
+                                ),
+                              ),
                             ),
                           ),
-                          validator: (v) => (v == null || v.isEmpty)
-                              ? l10n.validationPasswordRequired
-                              : null,
-                        ),
-                        if (bioAvailable) ...[
-                          const SizedBox(height: 14),
-                          GestureDetector(
-                            onTap: () => setState(
-                              () => _enableBiometric = !_enableBiometric,
-                            ),
-                            behavior: HitTestBehavior.opaque,
-                            child: Row(
+                          if (showBiometricButton) ...[
+                            const SizedBox(height: 24),
+                            Row(
                               children: [
-                                SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: Checkbox(
-                                    value: _enableBiometric,
-                                    onChanged: (v) => setState(
-                                      () => _enableBiometric = v ?? false,
+                                Expanded(
+                                  child: Divider(color: AppColors.hairline),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: Text(
+                                    l10n.loginOr,
+                                    style: AppText.body(
+                                      size: 14,
+                                      color: AppColors.textTertiary,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
                                 Expanded(
-                                  child: Text(
-                                    l10n.loginEnableBiometric,
-                                    style: AppText.body(
-                                      size: 14,
-                                      color: AppColors.textSecondary,
-                                    ),
+                                  child: Divider(color: AppColors.hairline),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 24),
+                            OutlinedButton.icon(
+                              onPressed: _submitting ? null : _biometricLogin,
+                              icon: Icon(
+                                LucideIcons.fingerprintPattern,
+                                size: 24,
+                                color: AppColors.primary,
+                              ),
+                              label: Text(l10n.loginBiometricButton),
+                            ),
+                          ],
+                          const Spacer(),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 28),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  LucideIcons.shieldCheck,
+                                  size: 16,
+                                  color: AppColors.textTertiary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  l10n.loginSecurityFooter,
+                                  style: AppText.body(
+                                    size: 12,
+                                    color: AppColors.textTertiary,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ],
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          onPressed: _submitting ? null : _submit,
-                          child: _submitting
-                              ? Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation(
-                                          Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      l10n.loginSigningIn,
-                                      style: AppText.body(
-                                        size: 16,
-                                        weight: FontWeight.w700,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Text(l10n.loginButton),
-                        ),
-                        const SizedBox(height: 12),
-                        Center(
-                          child: TextButton(
-                            onPressed: () =>
-                                context.push(AppRoutes.acceptInvite),
-                            child: Text(
-                              l10n.loginHaveInvite,
-                              textAlign: TextAlign.center,
-                              style: AppText.body(
-                                size: 13,
-                                weight: FontWeight.w600,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (showBiometricButton) ...[
-                          const SizedBox(height: 24),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Divider(color: AppColors.hairline),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: Text(
-                                  l10n.loginOr,
-                                  style: AppText.body(
-                                    size: 14,
-                                    color: AppColors.textTertiary,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Divider(color: AppColors.hairline),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                          OutlinedButton.icon(
-                            onPressed: _submitting ? null : _biometricLogin,
-                            icon: Icon(
-                              LucideIcons.fingerprintPattern,
-                              size: 24,
-                              color: AppColors.primary,
-                            ),
-                            label: Text(l10n.loginBiometricButton),
-                          ),
-                        ],
-                        const Spacer(),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 28),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                LucideIcons.shieldCheck,
-                                size: 16,
-                                color: AppColors.textTertiary,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                l10n.loginSecurityFooter,
-                                style: AppText.body(
-                                  size: 12,
-                                  color: AppColors.textTertiary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

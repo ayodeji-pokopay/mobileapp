@@ -29,10 +29,44 @@ abstract class TerminalResponse with _$TerminalResponse {
     @LenientInt() int? signal,
     String? printerStatus,
     String? appVersion,
+
+    /// What Pokopay charges on this terminal; null on backends that don't
+    /// send it yet.
+    TerminalFees? fees,
   }) = _TerminalResponse;
 
   factory TerminalResponse.fromJson(Map<String, dynamic> json) =>
       _$TerminalResponseFromJson(json);
+}
+
+/// A terminal's fee rule. Amounts are naira; percentages are e.g. 0.5.
+@freezed
+abstract class TerminalFees with _$TerminalFees {
+  const factory TerminalFees({
+    /// PERCENTAGE, FLAT, TIERED or NONE.
+    String? feeType,
+    @LenientNum() num? percentage,
+    @LenientNum() num? capAmount,
+    @LenientNum() num? flatFee,
+    @Default(<FeeTierInfo>[]) List<FeeTierInfo> tiers,
+  }) = _TerminalFees;
+
+  factory TerminalFees.fromJson(Map<String, dynamic> json) =>
+      _$TerminalFeesFromJson(json);
+}
+
+/// One band of a tiered fee: sales from [from] to [to] naira (both
+/// included; [to] null = no upper limit) pay [percentage]%.
+@freezed
+abstract class FeeTierInfo with _$FeeTierInfo {
+  const factory FeeTierInfo({
+    @LenientNum() num? from,
+    @LenientNum() num? to,
+    @LenientNum() num? percentage,
+  }) = _FeeTierInfo;
+
+  factory FeeTierInfo.fromJson(Map<String, dynamic> json) =>
+      _$FeeTierInfoFromJson(json);
 }
 
 @freezed

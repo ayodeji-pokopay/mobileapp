@@ -34,6 +34,9 @@ _TerminalResponse _$TerminalResponseFromJson(Map<String, dynamic> json) =>
       signal: const LenientInt().fromJson(json['signal']),
       printerStatus: json['printerStatus'] as String?,
       appVersion: json['appVersion'] as String?,
+      fees: json['fees'] == null
+          ? null
+          : TerminalFees.fromJson(json['fees'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$TerminalResponseToJson(
@@ -59,7 +62,43 @@ Map<String, dynamic> _$TerminalResponseToJson(
   'signal': const LenientInt().toJson(instance.signal),
   'printerStatus': instance.printerStatus,
   'appVersion': instance.appVersion,
+  'fees': instance.fees,
 };
+
+_TerminalFees _$TerminalFeesFromJson(Map<String, dynamic> json) =>
+    _TerminalFees(
+      feeType: json['feeType'] as String?,
+      percentage: const LenientNum().fromJson(json['percentage']),
+      capAmount: const LenientNum().fromJson(json['capAmount']),
+      flatFee: const LenientNum().fromJson(json['flatFee']),
+      tiers:
+          (json['tiers'] as List<dynamic>?)
+              ?.map((e) => FeeTierInfo.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const <FeeTierInfo>[],
+    );
+
+Map<String, dynamic> _$TerminalFeesToJson(_TerminalFees instance) =>
+    <String, dynamic>{
+      'feeType': instance.feeType,
+      'percentage': const LenientNum().toJson(instance.percentage),
+      'capAmount': const LenientNum().toJson(instance.capAmount),
+      'flatFee': const LenientNum().toJson(instance.flatFee),
+      'tiers': instance.tiers,
+    };
+
+_FeeTierInfo _$FeeTierInfoFromJson(Map<String, dynamic> json) => _FeeTierInfo(
+  from: const LenientNum().fromJson(json['from']),
+  to: const LenientNum().fromJson(json['to']),
+  percentage: const LenientNum().fromJson(json['percentage']),
+);
+
+Map<String, dynamic> _$FeeTierInfoToJson(_FeeTierInfo instance) =>
+    <String, dynamic>{
+      'from': const LenientNum().toJson(instance.from),
+      'to': const LenientNum().toJson(instance.to),
+      'percentage': const LenientNum().toJson(instance.percentage),
+    };
 
 _MerchantPreferences _$MerchantPreferencesFromJson(Map<String, dynamic> json) =>
     _MerchantPreferences(

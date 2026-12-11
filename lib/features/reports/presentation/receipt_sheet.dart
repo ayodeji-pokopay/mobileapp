@@ -15,6 +15,7 @@ import '../../../shared/widgets/pokopay_logo.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../merchant/presentation/merchant_providers.dart';
 import 'send_receipt_sheet.dart';
+import '../../../shared/card_present.dart';
 import 'transaction_style.dart';
 
 /// Opens the receipt for [t], fetching the full detail behind the row.
@@ -258,6 +259,8 @@ class ReceiptCard extends StatelessWidget {
                 ),
                 row(l10n.receiptBank, t.cardBank),
                 row(l10n.receiptTerminal, t.tid, mono: true),
+                row(l10n.receiptEntryMode, entryModeLabel(t, l10n)),
+                row(l10n.receiptVerification, verificationLabel(t, l10n)),
                 const Divider(height: 18),
                 row(l10n.receiptAmount, formatMoney(t.amount)),
                 row(l10n.receiptFee, t.fee == null ? null : formatMoney(t.fee)),

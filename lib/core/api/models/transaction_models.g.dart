@@ -37,6 +37,10 @@ _TransactionResponse _$TransactionResponseFromJson(Map<String, dynamic> json) =>
       settlementStatus: json['settlementStatus'] as String?,
       originalReference: json['originalReference'] as String?,
       receiptUrl: json['receiptUrl'] as String?,
+      onlinePin: const LenientBool().fromJson(json['onlinePin']),
+      entryMode: json['entryMode'] as String?,
+      cvmMethod: json['cvmMethod'] as String?,
+      fallback: const LenientBool().fromJson(json['fallback']),
     );
 
 Map<String, dynamic> _$TransactionResponseToJson(
@@ -71,6 +75,10 @@ Map<String, dynamic> _$TransactionResponseToJson(
   'settlementStatus': instance.settlementStatus,
   'originalReference': instance.originalReference,
   'receiptUrl': instance.receiptUrl,
+  'onlinePin': const LenientBool().toJson(instance.onlinePin),
+  'entryMode': instance.entryMode,
+  'cvmMethod': instance.cvmMethod,
+  'fallback': const LenientBool().toJson(instance.fallback),
 };
 
 _PageTransactionResponse _$PageTransactionResponseFromJson(

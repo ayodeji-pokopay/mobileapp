@@ -272,7 +272,7 @@ class _BalanceCard extends StatelessWidget {
                   icon: LucideIcons.clock,
                   iconColor: AppColors.warning,
                   label: l10n.walletPending,
-                  value: formatMoneyCompact(wallet.pendingNaira),
+                  value: formatMoney(wallet.pendingNaira),
                 ),
               ),
               const SizedBox(width: 10),
@@ -283,7 +283,7 @@ class _BalanceCard extends StatelessWidget {
                   label: l10n.walletThisMonth,
                   value: monthToDate == null
                       ? l10n.commonDash
-                      : formatMoneyCompact(monthToDate),
+                      : formatMoney(monthToDate),
                 ),
               ),
             ],
@@ -381,7 +381,15 @@ class _StatTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(value, style: AppText.money(size: 16, color: Colors.white)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: AppText.money(size: 16, color: Colors.white),
+            ),
+          ),
         ],
       ),
     );

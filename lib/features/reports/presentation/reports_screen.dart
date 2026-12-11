@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/api/models/business_models.dart';
+import '../../../core/api/models/insights_models.dart';
 import '../../../core/api/models/merchant_models.dart';
 import '../../../core/api/models/transaction_models.dart';
 import '../../../core/config/app_config_provider.dart';
@@ -22,10 +26,16 @@ import '../../../shared/widgets/list_card.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/pills.dart';
+import '../../../shared/widgets/round_icon_button.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../merchant/presentation/merchant_providers.dart';
+import '../card_analytics.dart';
+import '../sales_overview.dart';
 import 'receipt_sheet.dart';
 import 'transaction_style.dart';
+
+part 'analytics_tab.dart';
+part 'overview_cards.dart';
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -35,8 +45,6 @@ class ReportsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
-  static const _periods = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'];
-
   // Cashiers land on Transactions: the Overview report is refused for
   // their role by the backend today.
   late int _tab = ref.read(authControllerProvider).isStaffView ? 1 : 0;
@@ -61,21 +69,59 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     messenger.showSnackBar(SnackBar(content: Text(l10n.salesDownloading)));
     try {
       final period = ref.read(salesPeriodProvider);
-      final labels = {
-        'DAILY': l10n.periodToday,
-        'WEEKLY': l10n.periodLastWeek,
-        'MONTHLY': l10n.periodLastMonth,
-        'YEARLY': l10n.periodLastYear,
-      };
       final bytes = await buildSalesReportPdf(
         r: report,
         business: ref.read(businessNameProvider),
         l10n: l10n,
-        periodLabel: labels[period] ?? period,
+        periodLabel: salesPeriodLabel(period, l10n),
       );
       await sharePdf(
         bytes,
-        fileName: 'pokopay-sales-${period.toLowerCase()}.pdf',
+        fileName:
+            'pokopay-sales-${period.toLowerCase().replaceAll(':', '-')}.pdf',
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${l10n.salesDownloadFailed} ${describeError(e, l10n)}',
+          ),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  /// Shares a CSV of the period's approved transactions and fee summary.
+  Future<void> _exportCsv() async {
+    final l10n = AppLocalizations.of(context);
+    final data = ref.read(salesWindowTxnsProvider).asData?.value;
+    if (data == null || _exporting) return;
+    setState(() => _exporting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final terminals = ref.read(terminalsProvider).asData?.value ?? const [];
+      final labels = {
+        for (final t in terminals)
+          if ((t.tid ?? '').isNotEmpty && (t.label ?? '').isNotEmpty)
+            t.tid!: t.label!,
+      };
+      final csv = feeSummaryCsv(
+        txns: data.current,
+        business: ref.read(businessNameProvider),
+        currency: MoneyFormat.code,
+        from: data.window.start,
+        to: data.window.end,
+        terminalName: (tid) => labels[tid] ?? tid,
+      );
+      String d(DateTime x) => DateFormat('yyyyMMdd').format(x);
+      await shareFile(
+        csv,
+        fileName:
+            'pokopay-fees-${d(data.window.start)}-${d(data.window.end)}.csv',
+        mimeType: 'text/csv',
       );
     } catch (e) {
       messenger.showSnackBar(
@@ -99,17 +145,22 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final paymentLinks =
         ref.watch(appConfigProvider).asData?.value.features.paymentLinks ??
         false;
-    final periodIndex = _periods.indexOf(period);
-    final periodLabels = [
-      l10n.periodToday,
-      l10n.periodLastWeek,
-      l10n.periodLastMonth,
-      l10n.periodLastYear,
+    // Card analytics need the same sales permission as the Overview.
+    final analytics = !ref.watch(authControllerProvider).isStaffView;
+    final tabIds = [
+      _SalesTab.overview,
+      _SalesTab.transactions,
+      if (analytics) _SalesTab.analytics,
+      if (paymentLinks) _SalesTab.paymentLinks,
     ];
     final tabs = [
-      l10n.salesTabOverview,
-      l10n.salesTabTransactions,
-      if (paymentLinks) l10n.salesTabPaymentLinks,
+      for (final t in tabIds)
+        switch (t) {
+          _SalesTab.overview => l10n.salesTabOverview,
+          _SalesTab.transactions => l10n.salesTabTransactions,
+          _SalesTab.analytics => l10n.salesTabAnalytics,
+          _SalesTab.paymentLinks => l10n.salesTabPaymentLinks,
+        },
     ];
     final tab = _tab.clamp(0, tabs.length - 1);
 
@@ -149,16 +200,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ),
             ),
             Expanded(
-              child: switch (tab) {
-                0 => _Overview(
+              child: switch (tabIds[tab]) {
+                _SalesTab.overview => _Overview(
                   sales: sales,
                   period: period,
-                  periodIndex: periodIndex < 0 ? 1 : periodIndex,
-                  periodLabels: periodLabels,
-                  onPeriod: (i) =>
-                      ref.read(salesPeriodProvider.notifier).set(_periods[i]),
+                  onExportCsv:
+                      _exporting ||
+                          !ref.watch(authControllerProvider).canExportReports
+                      ? null
+                      : _exportCsv,
                   onRefresh: () async {
                     ref.invalidate(salesReportProvider);
+                    ref.invalidate(salesWindowTxnsProvider);
+                    ref.invalidate(terminalsProvider);
                     await ref.read(salesReportProvider.future);
                   },
                   onRetry: () => ref.invalidate(salesReportProvider),
@@ -169,8 +223,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       ? null
                       : _export,
                 ),
-                1 => const _Transactions(),
-                _ => const _PaymentLinks(),
+                _SalesTab.transactions => const _Transactions(),
+                _SalesTab.analytics => const _Analytics(),
+                _SalesTab.paymentLinks => const _PaymentLinks(),
               },
             ),
           ],
@@ -179,6 +234,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     );
   }
 }
+
+enum _SalesTab { overview, transactions, analytics, paymentLinks }
 
 class _PlusMenu extends StatelessWidget {
   const _PlusMenu({
@@ -257,33 +314,95 @@ class _Overview extends ConsumerWidget {
   const _Overview({
     required this.sales,
     required this.period,
-    required this.periodIndex,
-    required this.periodLabels,
-    required this.onPeriod,
     required this.onRefresh,
     required this.onRetry,
     required this.onGoTransactions,
     required this.onExport,
+    required this.onExportCsv,
   });
 
   final AsyncValue<MerchantSalesReportResponse> sales;
   final String period;
-  final int periodIndex;
-  final List<String> periodLabels;
-  final ValueChanged<int> onPeriod;
   final Future<void> Function() onRefresh;
   final VoidCallback onRetry;
   final VoidCallback onGoTransactions;
   final VoidCallback? onExport;
+  final VoidCallback? onExportCsv;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final txns = ref.watch(periodTransactionsProvider(period));
-    final days = periodDays(period);
-    final series = txns.asData == null
-        ? const <double>[]
-        : dailyTotals(txns.asData!.value.content, days);
+    final window = ref.watch(salesWindowTxnsProvider);
+    final layout = ref.watch(overviewLayoutProvider);
+    // The new backend reports fees in naira; the old one 100x too high.
+    final reportFees = ref.watch(salesFiltersSupportedProvider);
+
+    Widget card(OverviewCard c) => switch (c) {
+      OverviewCard.gross => AsyncSlot<MerchantSalesReportResponse>(
+        value: sales,
+        loadingHeight: 300,
+        onRetry: onRetry,
+        data: (r) => _GrossSalesCard(
+          r: r,
+          window: window.asData?.value,
+          reportFees: reportFees,
+        ),
+      ),
+      OverviewCard.recent => AsyncSlot<SalesWindowTxns>(
+        value: window,
+        loadingHeight: 220,
+        onRetry: () => ref.invalidate(salesWindowTxnsProvider),
+        data: (w) => _RecentCard(txns: w.current, onSeeAll: onGoTransactions),
+      ),
+      OverviewCard.terminals => AsyncSlot<MerchantSalesReportResponse>(
+        value: sales,
+        loadingHeight: 160,
+        data: (r) => _TerminalsCard(
+          report: r,
+          txns: window.asData?.value.current ?? const [],
+          window:
+              window.asData?.value.window ??
+              SalesWindow.of(period, DateTime.now()),
+        ),
+      ),
+      OverviewCard.feeSummary => AsyncSlot<SalesWindowTxns>(
+        value: window,
+        loadingHeight: 220,
+        onRetry: () => ref.invalidate(salesWindowTxnsProvider),
+        data: (w) => _FeeSummaryCard(
+          data: w,
+          // Too many sales to load: the report's breakdown covers them all.
+          report: reportFees && !w.complete ? sales.asData?.value : null,
+          onExport: onExportCsv,
+        ),
+      ),
+      OverviewCard.breakdown => AsyncSlot<MerchantSalesReportResponse>(
+        value: sales,
+        loadingHeight: 160,
+        data: (r) => _BreakdownCard(r: r),
+      ),
+      OverviewCard.busyTimes => AsyncSlot<SalesWindowTxns>(
+        value: window,
+        loadingHeight: 300,
+        onRetry: () => ref.invalidate(salesWindowTxnsProvider),
+        data: (w) => _BusyTimesCard(
+          // Remount when the window changes so the toggle resets sensibly.
+          key: ValueKey(w.window.period),
+          data: w,
+        ),
+      ),
+      OverviewCard.refunds => AsyncSlot<MerchantSalesReportResponse>(
+        value: sales,
+        loadingHeight: 120,
+        data: (r) => _RefundsCard(r: r),
+      ),
+      OverviewCard.export => AsyncSlot<MerchantSalesReportResponse>(
+        value: sales,
+        loadingHeight: 120,
+        data: (r) => _ExportCard(r: r, onExport: onExport),
+      ),
+    };
+
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
@@ -291,67 +410,46 @@ class _Overview extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           const OfflineBanner(),
-          PillTabs(
-            scrollable: true,
-            dropdown: true,
-            inactiveColor: AppColors.surface,
-            inactiveTextColor: AppColors.textBody,
-            items: periodLabels,
-            selected: periodIndex,
-            onChanged: onPeriod,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              children: [
+                const _PeriodChip(),
+                const _TerminalChip(),
+                const _CardChip(),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
-          AsyncSlot<MerchantSalesReportResponse>(
-            value: sales,
-            loadingHeight: 300,
-            onRetry: onRetry,
-            data: (r) => _GrossSalesCard(r: r, series: series, days: days),
-          ),
-          const SizedBox(height: 12),
-          SurfaceCard(
-            radius: 14,
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            onTap: onGoTransactions,
-            child: Center(
+          for (final c in layout.visible) ...[
+            card(c),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 8),
+          Center(
+            child: OutlinedButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                backgroundColor: AppColors.canvas,
+                builder: (_) => const _CustomiseSheet(),
+              ),
+              style: OutlinedButton.styleFrom(
+                shape: const StadiumBorder(),
+                side: BorderSide(color: AppColors.border),
+                backgroundColor: AppColors.surface,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+              ),
               child: Text(
-                l10n.salesGoToTransactions,
+                l10n.salesCustomise,
                 style: AppText.body(size: 15, weight: FontWeight.w600),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          AsyncSlot<MerchantSalesReportResponse>(
-            value: sales,
-            loadingHeight: 120,
-            data: (r) => _FeesNetCard(r: r),
-          ),
-          const SizedBox(height: 12),
-          AsyncSlot<MerchantSalesReportResponse>(
-            value: sales,
-            loadingHeight: 160,
-            data: (r) => _BreakdownCard(r: r),
-          ),
-          AsyncSlot<MerchantSalesReportResponse>(
-            value: sales,
-            loadingHeight: 0,
-            skeleton: const SizedBox.shrink(),
-            data: (r) {
-              final refunds = r.refunds?.count ?? 0;
-              final chargebacks = r.chargebacks?.count ?? 0;
-              if (refunds == 0 && chargebacks == 0) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: _RefundsCard(r: r),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          AsyncSlot<MerchantSalesReportResponse>(
-            value: sales,
-            loadingHeight: 120,
-            data: (r) => _ExportCard(r: r, onExport: onExport),
           ),
         ],
       ),
@@ -362,16 +460,21 @@ class _Overview extends ConsumerWidget {
 class _GrossSalesCard extends StatelessWidget {
   const _GrossSalesCard({
     required this.r,
-    required this.series,
-    required this.days,
+    required this.window,
+    this.reportFees = false,
   });
   final MerchantSalesReportResponse r;
-  final List<double> series;
-  final int days;
+
+  /// The report's fee totals are correct, so use them as they are.
+  final bool reportFees;
+
+  /// Transactions behind the chart; null while they load.
+  final SalesWindowTxns? window;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
     final count = r.totalTransactionCount ?? 0;
     final hasRange =
         (r.startDate ?? '').isNotEmpty && (r.endDate ?? '').isNotEmpty;
@@ -382,11 +485,31 @@ class _GrossSalesCard extends StatelessWidget {
           )
         : '';
     final delta = percentDelta(r.totalSales, r.previousPeriod?.totalSales);
-    final values = series;
-    final today = DateTime.now();
-    String xLabel(int i) {
-      final d = today.subtract(Duration(days: days - 1 - i));
-      return formatDayMonth(d.toIso8601String()).split(', ').last;
+
+    final w = window;
+    // On the old backend the report's fee total is 100x too high; prefer
+    // the per-transaction fees when every transaction in the window loaded.
+    final fees = !reportFees && w != null && w.complete
+        ? feeSummary(w.current).total
+        : null;
+    final feeTotal = fees?.fees ?? r.totalFees;
+    final netTotal = fees == null
+        ? r.netAmount
+        : (r.totalSales ?? 0) - fees.fees;
+    List<double> current = const [], previous = const [];
+    var xLabels = const <String>[];
+    if (w != null) {
+      final period = w.window.period;
+      current = bucketTotals(w.current, w.window.start, period);
+      previous = bucketTotals(w.previous, w.window.previousStart, period);
+      final fmt = switch (bucketUnit(period)) {
+        BucketUnit.hour => DateFormat('ha', locale),
+        BucketUnit.day => DateFormat('d MMM', locale),
+        BucketUnit.month => DateFormat('MMM', locale),
+      };
+      String label(int i) => fmt.format(bucketStart(i, w.window.start, period));
+      final n = current.length;
+      xLabels = [label(0), if (n > 2) label(n ~/ 2), if (n > 1) label(n - 1)];
     }
 
     return SurfaceCard(
@@ -395,8 +518,12 @@ class _GrossSalesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Wraps so the comparison pill drops below on narrow screens.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Text(l10n.salesGross.toUpperCase(), style: AppText.label()),
               if (r.previousPeriod != null)
@@ -428,31 +555,35 @@ class _GrossSalesCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              _MiniStat(label: l10n.salesNet, value: formatMoney(r.netAmount)),
+              _MiniStat(label: l10n.salesNet, value: formatMoney(netTotal)),
               const SizedBox(width: 24),
               _MiniStat(
                 label: l10n.salesFeesShort,
-                value: formatMoney(r.totalFees),
+                value: formatMoney(feeTotal),
               ),
             ],
           ),
-          if (values.length > 1) ...[
+          if (current.isNotEmpty) ...[
             const SizedBox(height: 20),
-            BarChart(
-              values: values,
-              xLabels: [
-                xLabel(0),
-                if (values.length > 2) xLabel(values.length ~/ 2),
-                xLabel(values.length - 1),
-              ],
+            ComparisonBarChart(
+              current: current,
+              previous: previous,
+              xLabels: xLabels,
               yFormat: formatMoneyCompact,
             ),
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
               children: [
-                _Legend(color: AppColors.navy, label: l10n.salesDailySales),
-                const SizedBox(width: 16),
-                _Legend(color: AppColors.primary, label: l10n.salesBestDay),
+                ChartLegend(
+                  color: AppColors.borderStrong,
+                  label: l10n.salesPreviousPeriod,
+                ),
+                ChartLegend(
+                  color: AppColors.primary,
+                  label: l10n.salesCurrentPeriod,
+                ),
               ],
             ),
           ],
@@ -483,70 +614,6 @@ class _MiniStat extends StatelessWidget {
         const SizedBox(height: 2),
         Text(value, style: AppText.money(size: 16)),
       ],
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 12,
-          height: 6,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(999),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: AppText.body(size: 12, color: AppColors.textTertiary),
-        ),
-      ],
-    );
-  }
-}
-
-class _FeesNetCard extends StatelessWidget {
-  const _FeesNetCard({required this.r});
-  final MerchantSalesReportResponse r;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final count = r.totalTransactionCount ?? 0;
-    final fees = r.totalFees ?? 0;
-    return SurfaceCard(
-      radius: 18,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Expanded(
-            child: _BigStat(
-              label: l10n.salesFees.toUpperCase(),
-              value: fees > 0 ? '-${formatMoney(fees)}' : formatMoney(0),
-              color: fees > 0 ? AppColors.danger : AppColors.navy,
-              sub: l10n.salesTransactionsCount(count),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _BigStat(
-              label: l10n.salesNetAmount.toUpperCase(),
-              value: formatMoney(r.netAmount),
-              color: AppColors.navy,
-              sub: l10n.salesAfterFees,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -637,10 +704,9 @@ class _BreakdownCardState extends State<_BreakdownCard> {
     final r = widget.r;
     final total = (r.totalSales ?? 0).toDouble();
     final channels = r.channelBreakdown;
-    final terminals = r.terminalBreakdown;
+    // Terminals have their own "Sales per terminal" card.
     final modes = <String>[
       l10n.salesCardBrands,
-      if (terminals.isNotEmpty) l10n.salesByTerminal,
       if (channels.length > 1) l10n.salesChannels,
     ];
     final mode = _mode.clamp(0, modes.length - 1);
@@ -657,25 +723,7 @@ class _BreakdownCardState extends State<_BreakdownCard> {
       })
     >
     rows;
-    if (modeLabel == l10n.salesByTerminal) {
-      rows =
-          ([...terminals]..sort(
-                (a, b) => (b.totalSales ?? 0).compareTo(a.totalSales ?? 0),
-              ))
-              .map(
-                (t) => (
-                  scheme: null,
-                  abbr: 'POS',
-                  name: (t.terminalLocation ?? '').isNotEmpty
-                      ? '${t.terminalLocation} · ${t.tid}'
-                      : l10n.terminalLabel(t.tid ?? ''),
-                  amount: t.totalSales,
-                  count: t.transactionCount,
-                  color: AppColors.navy,
-                ),
-              )
-              .toList();
-    } else if (modeLabel == l10n.salesChannels) {
+    if (modeLabel == l10n.salesChannels) {
       rows =
           ([...channels]..sort(
                 (a, b) => (b.totalAmount ?? 0).compareTo(a.totalAmount ?? 0),
@@ -921,6 +969,10 @@ class _TransactionsState extends ConsumerState<_Transactions> {
       last4: digits ? _search : null,
       start: _window.from,
       end: _window.to,
+      tids: tidsKey(ref.watch(salesTerminalFilterProvider)),
+      schemes: ref.watch(salesFiltersSupportedProvider)
+          ? tidsKey(ref.watch(salesCardSchemeFilterProvider))
+          : null,
     );
   }
 
@@ -992,19 +1044,28 @@ class _TransactionsState extends ConsumerState<_Transactions> {
               onChanged: (w) => setState(() => _window = w),
             ),
             const SizedBox(height: 8),
-            PillTabs(
-              scrollable: true,
-              inactiveColor: AppColors.surface,
-              inactiveTextColor: AppColors.textBody,
-              items: [
-                l10n.filterAll,
-                l10n.filterApproved,
-                l10n.filterDeclined,
-                l10n.filterReversed,
-                l10n.filterRefunded,
-              ],
-              selected: _status,
-              onChanged: (i) => setState(() => _status = i),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
+                children: [
+                  PillTabs(
+                    inactiveColor: AppColors.surface,
+                    inactiveTextColor: AppColors.textBody,
+                    items: [
+                      l10n.filterAll,
+                      l10n.filterApproved,
+                      l10n.filterDeclined,
+                      l10n.filterReversed,
+                      l10n.filterRefunded,
+                    ],
+                    selected: _status,
+                    onChanged: (i) => setState(() => _status = i),
+                  ),
+                  const _TerminalChip(),
+                  const _CardChip(),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             AsyncSlot<Paged<TransactionResponse>>(
@@ -1130,23 +1191,38 @@ class _TransactionsState extends ConsumerState<_Transactions> {
   }
 }
 
-class _TxnRow extends StatelessWidget {
-  const _TxnRow({required this.t, required this.onTap});
+class _TxnRow extends ConsumerWidget {
+  const _TxnRow({required this.t, required this.onTap, this.withDate = false});
   final TransactionResponse t;
   final VoidCallback onTap;
 
+  /// Show the date as well as the time (rows outside a day group).
+  final bool withDate;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final style = transactionStyle(t, l10n);
     final d = DateTime.tryParse(t.transactionDate ?? '');
     final title = (t.maskedPan ?? '').isNotEmpty
         ? l10n.cardLabel(cardDescription(t, l10n), last4(t.maskedPan))
         : style.title;
+    final tid = t.tid ?? '';
+    final terminals = ref.watch(terminalsProvider).asData?.value ?? const [];
+    final label = tid.isEmpty
+        ? ''
+        : (terminals
+                  .where((x) => x.tid == tid)
+                  .map((x) => x.label ?? '')
+                  .firstOrNull ??
+              '');
     final subtitle = [
-      if (d != null) formatTime(d),
-      if ((t.tid ?? '').isNotEmpty) l10n.tidLabel(t.tid!),
-      if ((t.cardBank ?? '').isNotEmpty) t.cardBank!,
+      if (d != null)
+        withDate
+            ? '${formatDateShort(d.toLocal().toIso8601String())}, ${formatTime(d)}'
+            : formatTime(d),
+      if (label.isNotEmpty) label else if (tid.isNotEmpty) l10n.tidLabel(tid),
+      if (!withDate && (t.cardBank ?? '').isNotEmpty) t.cardBank!,
     ].join(' · ');
     return ListRow(
       onTap: onTap,

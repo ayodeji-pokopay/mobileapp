@@ -42,6 +42,13 @@ abstract class TransactionResponse with _$TransactionResponse {
     String? settlementStatus,
     String? originalReference,
     String? receiptUrl,
+    // Card-present details (null on sales from before the engine tracked
+    // them): online vs offline PIN, how the card was read, how the
+    // cardholder was verified, and whether a chip card fell back to swipe.
+    @LenientBool() bool? onlinePin,
+    String? entryMode,
+    String? cvmMethod,
+    @LenientBool() bool? fallback,
   }) = _TransactionResponse;
 
   factory TransactionResponse.fromJson(Map<String, dynamic> json) =>

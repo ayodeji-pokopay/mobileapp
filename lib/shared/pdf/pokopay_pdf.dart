@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/api/models/merchant_models.dart';
 import '../../core/api/models/transaction_models.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../card_present.dart';
 import '../format.dart';
 
 /// Brand palette for PDFs, mirroring AppColors.
@@ -414,16 +415,20 @@ Future<Uint8List> buildSalesReportPdf({
         _kv(a, 'Address', r.merchantAddress),
         _kv(a, 'Phone', r.merchantPhone),
         _kv(a, 'Email', r.merchantEmail),
-        _sectionTitle(a, 'Settlement'),
-        pw.Row(
-          children: [
-            _tile(a, 'Settled', formatMoney(r.totalSettled)),
-            pw.SizedBox(width: 10),
-            _tile(a, 'Pending settlement', formatMoney(r.pendingSettlement)),
-            pw.SizedBox(width: 10),
-            _tile(a, 'Settlements', formatNumber(r.settlementCount)),
-          ],
-        ),
+        // Settlements are merchant-wide: a report filtered by terminal or
+        // card brand sends them as null, so leave the section out.
+        if (r.totalSettled != null || r.pendingSettlement != null) ...[
+          _sectionTitle(a, 'Settlement'),
+          pw.Row(
+            children: [
+              _tile(a, 'Settled', formatMoney(r.totalSettled)),
+              pw.SizedBox(width: 10),
+              _tile(a, 'Pending settlement', formatMoney(r.pendingSettlement)),
+              pw.SizedBox(width: 10),
+              _tile(a, 'Settlements', formatNumber(r.settlementCount)),
+            ],
+          ),
+        ],
         if (schemes.isNotEmpty) ...[
           _sectionTitle(a, 'Sales by card scheme'),
           _table(
@@ -585,6 +590,8 @@ Future<Uint8List> buildReceiptPdf({
           ),
           _kv(a, l10n.receiptBank, t.cardBank),
           _kv(a, l10n.receiptTerminal, t.tid, mono: true),
+          _kv(a, l10n.receiptEntryMode, entryModeLabel(t, l10n)),
+          _kv(a, l10n.receiptVerification, verificationLabel(t, l10n)),
           _kv(a, l10n.receiptAmount, formatMoney(t.amount)),
           _kv(a, l10n.receiptFee, t.fee == null ? null : formatMoney(t.fee)),
           _kv(

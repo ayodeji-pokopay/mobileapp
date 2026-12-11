@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/merchant/presentation/merchant_providers.dart';
+import '../../features/stores/presentation/pricing_sheet.dart';
 import '../format.dart';
 import 'empty_state.dart';
 import 'list_card.dart';
@@ -158,7 +159,7 @@ class AppDrawer extends ConsumerWidget {
                     icon: LucideIcons.landmark,
                     label: l10n.drawerSettled,
                     sub: summary.when(
-                      data: (s) => formatMoneyCompact(s.totalSettledAmount),
+                      data: (s) => formatMoney(s.totalSettledAmount),
                       loading: () => '…',
                       error: (_, _) => l10n.commonUnavailable,
                     ),
@@ -179,6 +180,27 @@ class AppDrawer extends ConsumerWidget {
                   title: l10n.drawerStores,
                   onTap: () => go(AppRoutes.stores),
                 ),
+                // Shown once the backend sends each terminal's fee rule.
+                if (terminals.asData?.value.any((t) => t.fees != null) ?? false)
+                  ListRow(
+                    leading: Icon(
+                      LucideIcons.percent,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                    title: l10n.drawerPricing,
+                    subtitle: switch (lowestRate(terminals.asData!.value)) {
+                      final r? => l10n.pricingFrom(formatRate(r)),
+                      null => null,
+                    },
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      backgroundColor: AppColors.canvas,
+                      builder: (_) => const PricingSheet(),
+                    ),
+                  ),
                 if (auth.canViewMoney)
                   ListRow(
                     leading: Icon(

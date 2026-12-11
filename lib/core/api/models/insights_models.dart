@@ -156,6 +156,162 @@ class DayPoint {
   );
 }
 
+/// One row of the `by-*` approval endpoints (by-scheme, by-bank,
+/// by-entry-mode, by-online-offline). The backend sends every label, in a
+/// fixed order, with `count: 0` for empty ones.
+class ApprovalBucket {
+  const ApprovalBucket({
+    required this.label,
+    required this.count,
+    required this.approved,
+    required this.approvalRate,
+    required this.approvedAmount,
+    this.avgDurationMs,
+  });
+  final String label;
+  final int count;
+  final int approved;
+
+  /// Percent 0–100, two decimals, as sent.
+  final double approvalRate;
+
+  /// Naira.
+  final double approvedAmount;
+  final double? avgDurationMs;
+
+  factory ApprovalBucket.fromJson(Map<String, dynamic> j) => ApprovalBucket(
+    label: (j['label'] ?? '').toString().trim().toUpperCase(),
+    count: _i(j['count']),
+    approved: _i(j['approved']),
+    approvalRate: _d(j['approvalRate']),
+    approvedAmount: _d(j['approvedAmount']),
+    avgDurationMs: _dn(j['avgDurationMs']),
+  );
+}
+
+/// One row of `decline-reason-groups`. Merchants never get the raw codes.
+class DeclineGroup {
+  const DeclineGroup({
+    required this.group,
+    required this.count,
+    this.examples = const [],
+  });
+
+  /// ISSUER, LIMIT, CARD, VELOCITY, FRAUD or OTHER.
+  final String group;
+  final int count;
+
+  /// Response codes seen, most frequent first (admin only).
+  final List<String> examples;
+
+  factory DeclineGroup.fromJson(Map<String, dynamic> j) => DeclineGroup(
+    group: (j['group'] ?? '').toString().trim().toUpperCase(),
+    count: _i(j['count']),
+    examples: [
+      if (j['examples'] is List)
+        for (final e in j['examples'] as List)
+          if ('$e'.trim().isNotEmpty) '$e'.trim(),
+    ],
+  );
+}
+
+/// `fallback-rate` ({total, fallback, rate}) and `reversal-rate`
+/// ({approved, reversed, rate}): a part of a whole, rate 0–100.
+class RateStat {
+  const RateStat({required this.part, required this.total, required this.rate});
+  final int part;
+  final int total;
+  final double rate;
+
+  factory RateStat.fallback(Map<String, dynamic> j) => RateStat(
+    part: _i(j['fallback']),
+    total: _i(j['total']),
+    rate: _d(j['rate']),
+  );
+
+  factory RateStat.reversal(Map<String, dynamic> j) => RateStat(
+    part: _i(j['reversed']),
+    total: _i(j['approved']),
+    rate: _d(j['rate']),
+  );
+}
+
+/// `latency-percentiles`: switch round-trip times. The ms fields are null
+/// when nothing was timed.
+class LatencyStats {
+  const LatencyStats({
+    required this.count,
+    this.p50Ms,
+    this.p90Ms,
+    this.p95Ms,
+    this.p99Ms,
+    this.maxMs,
+  });
+  final int count;
+  final double? p50Ms;
+  final double? p90Ms;
+  final double? p95Ms;
+  final double? p99Ms;
+  final double? maxMs;
+
+  factory LatencyStats.fromJson(Map<String, dynamic> j) => LatencyStats(
+    count: _i(j['count']),
+    p50Ms: _dn(j['p50Ms']),
+    p90Ms: _dn(j['p90Ms']),
+    p95Ms: _dn(j['p95Ms']),
+    p99Ms: _dn(j['p99Ms']),
+    maxMs: _dn(j['maxMs']),
+  );
+}
+
+/// One row of `issuer-latency`, busiest banks first.
+class IssuerLatency {
+  const IssuerLatency({
+    required this.bank,
+    required this.count,
+    this.p50Ms,
+    this.p95Ms,
+  });
+  final String bank;
+  final int count;
+  final double? p50Ms;
+  final double? p95Ms;
+
+  factory IssuerLatency.fromJson(Map<String, dynamic> j) => IssuerLatency(
+    bank: (j['bank'] ?? '').toString(),
+    count: _i(j['count']),
+    p50Ms: _dn(j['p50Ms']),
+    p95Ms: _dn(j['p95Ms']),
+  );
+}
+
+/// One card (first six + last four) declined repeatedly. Times are UTC.
+class RepeatDecline {
+  const RepeatDecline({
+    required this.panMasked,
+    required this.count,
+    this.firstAt,
+    this.lastAt,
+    this.lastRc,
+    this.lastRcDescription,
+  });
+  final String panMasked;
+  final int count;
+  final DateTime? firstAt;
+  final DateTime? lastAt;
+  final String? lastRc;
+  final String? lastRcDescription;
+
+  factory RepeatDecline.fromJson(Map<String, dynamic> j) => RepeatDecline(
+    panMasked: (j['panMasked'] ?? '').toString(),
+    count: _i(j['count']),
+    firstAt: DateTime.tryParse('${j['firstAt'] ?? ''}'),
+    lastAt: DateTime.tryParse('${j['lastAt'] ?? ''}'),
+    lastRc: j['lastRc']?.toString(),
+    lastRcDescription: j['lastRcDescription']?.toString(),
+  );
+}
+
 List<T> parseList<T>(Object? data, T Function(Map<String, dynamic>) f) => [
   if (data is List)
     for (final e in data)

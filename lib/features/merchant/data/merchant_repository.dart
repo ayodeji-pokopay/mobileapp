@@ -97,15 +97,22 @@ class MerchantRepository {
     );
   }
 
+  /// Sales report. [tid] filters to one terminal (any backend); [tids] and
+  /// [cardSchemes] send several values and need a backend with the
+  /// `salesFilters` feature.
   Future<MerchantSalesReportResponse> fetchSales({
     String? mid,
     String? tid,
+    List<String> tids = const [],
+    List<String> cardSchemes = const [],
     String period = 'WEEKLY',
     DateTime? startDate,
     DateTime? endDate,
+    bool compare = false,
   }) {
     final key =
-        'sales:$mid:$tid:$period:'
+        'sales:$mid:$tid:${tids.join(',')}:${cardSchemes.join(',')}:$period:'
+        '${compare ? 'cmp' : ''}:'
         '${startDate == null ? '' : _formatDate(startDate)}:'
         '${endDate == null ? '' : _formatDate(endDate)}';
     return _cached(
@@ -114,11 +121,13 @@ class MerchantRepository {
           (await _api.dio.get<Map<String, dynamic>>(
             '/api/v1/merchant/reports/sales',
             queryParameters: {
-              if (mid != null) 'mid': mid,
-              if (tid != null) 'tid': tid,
+              'mid': ?mid,
+              if (tids.isNotEmpty) 'tid': tids else 'tid': ?tid,
+              if (cardSchemes.isNotEmpty) 'cardScheme': cardSchemes,
               'period': period,
               if (startDate != null) 'startDate': _formatDate(startDate),
               if (endDate != null) 'endDate': _formatDate(endDate),
+              if (compare) 'compare': true,
             },
           )).data ??
           const {},
@@ -230,6 +239,8 @@ class MerchantRepository {
     DateTime? startDate,
     DateTime? endDate,
     String? tid,
+    List<String> tids = const [],
+    List<String> cardSchemes = const [],
     String? status,
     String? last4,
     int page = 0,
@@ -239,7 +250,11 @@ class MerchantRepository {
       'mid': mid,
       if (startDate != null) 'startDate': _formatDate(startDate),
       if (endDate != null) 'endDate': _formatDate(endDate),
-      if (tid != null && tid.isNotEmpty) 'tid': tid,
+      if (tids.isNotEmpty)
+        'tid': tids
+      else if (tid != null && tid.isNotEmpty)
+        'tid': tid,
+      if (cardSchemes.isNotEmpty) 'cardScheme': cardSchemes,
       if (status != null && status.isNotEmpty) 'status': status,
       if (last4 != null && last4.isNotEmpty) 'last4': last4,
       'page': page,
@@ -252,7 +267,11 @@ class MerchantRepository {
         )).data ??
         const {};
     // Only the unfiltered first page is worth keeping for offline use.
-    if (page == 0 && (status ?? '').isEmpty && (last4 ?? '').isEmpty) {
+    if (page == 0 &&
+        (status ?? '').isEmpty &&
+        (last4 ?? '').isEmpty &&
+        tids.isEmpty &&
+        cardSchemes.isEmpty) {
       return _cached(
         'transactions:$mid:${query['startDate']}:${query['endDate']}:$tid',
         fetch,
@@ -476,6 +495,126 @@ class MerchantRepository {
     'timeseries',
     _window(mid, start, end),
     (d) => parseList(d, DayPoint.fromJson),
+  );
+
+  /// One of the `by-*` approval breakdowns: `by-scheme`, `by-bank`,
+  /// `by-entry-mode` or `by-online-offline`.
+  Future<List<ApprovalBucket>> fetchApprovalBuckets(
+    String name, {
+    required String mid,
+    required DateTime start,
+    required DateTime end,
+    int? limit,
+  }) => _report(name, {
+    ..._window(mid, start, end),
+    'limit': ?limit,
+  }, (d) => parseList(d, ApprovalBucket.fromJson));
+
+  Future<List<DeclineGroup>> fetchDeclineGroups({
+    required String mid,
+    required DateTime start,
+    required DateTime end,
+  }) => _report(
+    'decline-reason-groups',
+    _window(mid, start, end),
+    (d) => parseList(d, DeclineGroup.fromJson),
+  );
+
+  // ── Platform analytics (admin/reports/transactions/*) ───────────────
+  // ADMIN / SUPER_ADMIN only; platform-wide (no mid).
+
+  Future<T> _adminReport<T>(
+    String name,
+    DateTime start,
+    DateTime end,
+    T Function(Object? data) parse, {
+    Map<String, dynamic> extra = const {},
+  }) async {
+    final res = await _api.dio.get<Object>(
+      '/api/v1/admin/reports/transactions/$name',
+      queryParameters: {
+        'startDate': _formatDate(start),
+        'endDate': _formatDate(end),
+        ...extra,
+      },
+    );
+    return parse(res.data);
+  }
+
+  Future<List<ApprovalBucket>> fetchAdminApprovalBuckets(
+    String name, {
+    required DateTime start,
+    required DateTime end,
+  }) => _adminReport(
+    name,
+    start,
+    end,
+    (d) => parseList(d, ApprovalBucket.fromJson),
+  );
+
+  Future<RateStat> fetchAdminFallbackRate({
+    required DateTime start,
+    required DateTime end,
+  }) => _adminReport(
+    'fallback-rate',
+    start,
+    end,
+    (d) => RateStat.fallback((d as Map).cast()),
+  );
+
+  Future<RateStat> fetchAdminReversalRate({
+    required DateTime start,
+    required DateTime end,
+  }) => _adminReport(
+    'reversal-rate',
+    start,
+    end,
+    (d) => RateStat.reversal((d as Map).cast()),
+  );
+
+  Future<LatencyStats> fetchAdminLatency({
+    required DateTime start,
+    required DateTime end,
+  }) => _adminReport(
+    'latency-percentiles',
+    start,
+    end,
+    (d) => LatencyStats.fromJson((d as Map).cast()),
+  );
+
+  Future<List<IssuerLatency>> fetchAdminIssuerLatency({
+    required DateTime start,
+    required DateTime end,
+    int limit = 10,
+  }) => _adminReport(
+    'issuer-latency',
+    start,
+    end,
+    (d) => parseList(d, IssuerLatency.fromJson),
+    extra: {'limit': limit},
+  );
+
+  Future<List<DeclineGroup>> fetchAdminDeclineGroups({
+    required DateTime start,
+    required DateTime end,
+  }) => _adminReport(
+    'decline-reason-groups',
+    start,
+    end,
+    (d) => parseList(d, DeclineGroup.fromJson),
+  );
+
+  Future<List<RepeatDecline>> fetchAdminRepeatDeclines({
+    required DateTime start,
+    required DateTime end,
+    int minCount = 3,
+    int limit = 20,
+  }) => _adminReport(
+    'repeat-declines',
+    start,
+    end,
+    (d) => parseList(d, RepeatDecline.fromJson),
+    extra: {'minCount': minCount, 'limit': limit},
   );
 
   Future<List<DeclineReason>> fetchDeclineReasons({

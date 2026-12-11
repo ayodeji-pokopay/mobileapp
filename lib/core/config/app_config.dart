@@ -100,15 +100,22 @@ class FeatureFlags {
     this.paymentLinks = false,
     this.instantSettlement = true,
     this.invoices = false,
+    this.salesFilters = false,
   });
   final bool paymentLinks;
   final bool instantSettlement;
   final bool invoices;
 
+  /// The backend accepts several `tid` values and `cardScheme` on the
+  /// sales report and transactions endpoints. Off: the app merges
+  /// per-terminal calls itself and hides the card-brand filter.
+  final bool salesFilters;
+
   factory FeatureFlags.fromJson(Map<String, dynamic> json) => FeatureFlags(
     paymentLinks: json['paymentLinks'] == true,
     instantSettlement: json['instantSettlement'] != false,
     invoices: json['invoices'] == true,
+    salesFilters: json['salesFilters'] == true,
   );
 }
 

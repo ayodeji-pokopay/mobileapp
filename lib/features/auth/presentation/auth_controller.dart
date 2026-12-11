@@ -80,6 +80,12 @@ class AuthState {
     return all.contains(role) || _perms.contains('MANAGE_MERCHANTS');
   }
 
+  /// Pokopay admins (not CSA) who may read platform-wide reports.
+  bool get isPlatformAdmin => const {
+    'ADMIN',
+    'SUPER_ADMIN',
+  }.contains((user?.role ?? '').trim().toUpperCase());
+
   /// Staff who may not see balances or payouts (cashier view).
   bool get canViewMoney => hasPermission(Permissions.viewSettlements);
   bool get canViewSales => hasPermission(Permissions.viewSales);

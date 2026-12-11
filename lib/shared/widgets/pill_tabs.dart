@@ -203,46 +203,51 @@ class UnderlineTabs extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.hairline)),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            GestureDetector(
-              onTap: () => onChanged(i),
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: EdgeInsets.only(right: 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        items[i],
-                        style: AppText.body(
-                          size: 15,
-                          weight: i == selected
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                          color: i == selected
-                              ? AppColors.navy
-                              : AppColors.textTertiary,
+      // Scrolls sideways when the labels don't fit (narrow phones, longer
+      // translations) instead of overflowing.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++)
+              GestureDetector(
+                onTap: () => onChanged(i),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: EdgeInsets.only(right: 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          items[i],
+                          style: AppText.body(
+                            size: 15,
+                            weight: i == selected
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                            color: i == selected
+                                ? AppColors.navy
+                                : AppColors.textTertiary,
+                          ),
                         ),
                       ),
-                    ),
-                    Container(
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: i == selected
-                            ? AppColors.navy
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(2),
+                      Container(
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: i == selected
+                              ? AppColors.navy
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

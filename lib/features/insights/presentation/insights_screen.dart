@@ -7,13 +7,13 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/format.dart';
+import '../../../shared/widgets/date_range_chip.dart';
 import '../../../shared/widgets/async_slot.dart';
 import '../../../shared/widgets/back_scaffold.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/list_card.dart';
 import '../../../shared/widgets/offline_banner.dart';
-import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/pills.dart';
 import '../../merchant/presentation/merchant_providers.dart';
 import '../insights_stats.dart';
@@ -26,46 +26,43 @@ class InsightsScreen extends ConsumerStatefulWidget {
 }
 
 class _InsightsScreenState extends ConsumerState<InsightsScreen> {
-  static const _windows = [7, 30, 90];
-  int _w = 1;
+  DateWindow _window = const DateWindow.days(30);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final days = _windows[_w];
-    final txns = ref.watch(insightsProvider(days));
+    final window = _window;
+    final txns = ref.watch(insightsProvider(window));
     final locale = Localizations.localeOf(context).toString();
 
     return BackScaffold(
       title: l10n.insightsTitle,
       child: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(insightsProvider(days));
-          ref.invalidate(allTransactionsProvider(days));
-          await ref.read(insightsProvider(days).future);
+          ref.invalidate(insightsProvider(window));
+          ref.invalidate(windowTransactionsProvider(window));
+          await ref.read(insightsProvider(window).future);
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
             const OfflineBanner(),
-            PillTabs(
-              scrollable: true,
-              inactiveColor: AppColors.surface,
-              inactiveTextColor: AppColors.textBody,
-              items: [
+            DateWindowChips(
+              value: window,
+              presetLabels: [
                 l10n.salesWindow7,
                 l10n.salesWindow30,
                 l10n.salesWindow90,
               ],
-              selected: _w,
-              onChanged: (i) => setState(() => _w = i),
+              customLabel: l10n.customRange,
+              onChanged: (w) => setState(() => _window = w),
             ),
             const SizedBox(height: 16),
             AsyncSlot<InsightsStats>(
               value: txns,
               loadingHeight: 320,
-              onRetry: () => ref.invalidate(insightsProvider(days)),
+              onRetry: () => ref.invalidate(insightsProvider(window)),
               data: (s) {
                 if (s.isEmpty) {
                   return EmptyState(
@@ -167,12 +164,10 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         values: s.byDay,
                         xLabels: [
                           formatDayMonth(
-                            DateTime.now()
-                                .subtract(Duration(days: days - 1))
-                                .toIso8601String(),
+                            window.from.toIso8601String(),
                           ).split(', ').last,
                           formatDayMonth(
-                            DateTime.now().toIso8601String(),
+                            window.to.toIso8601String(),
                           ).split(', ').last,
                         ],
                         yFormat: formatMoneyCompact,

@@ -33,3 +33,17 @@ Future<void> shareImage(
     ),
   );
 }
+
+/// Writes [text] to a temp file and opens the OS share sheet (CSV etc.).
+Future<void> shareFile(
+  String text, {
+  required String fileName,
+  required String mimeType,
+}) async {
+  final dir = await getTemporaryDirectory();
+  final file = File('${dir.path}/$fileName');
+  await file.writeAsString(text, flush: true);
+  await SharePlus.instance.share(
+    ShareParams(files: [XFile(file.path, mimeType: mimeType)]),
+  );
+}

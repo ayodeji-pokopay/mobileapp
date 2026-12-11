@@ -21,6 +21,15 @@ class DateWindow {
 
   bool get isCustom => days == null;
 
+  /// Calendar days covered, both ends included.
+  int get dayCount =>
+      DateTime.utc(
+        to.year,
+        to.month,
+        to.day,
+      ).difference(DateTime.utc(from.year, from.month, from.day)).inDays +
+      1;
+
   DateTime get from {
     if (start != null) return start!;
     final now = DateTime.now();
@@ -50,6 +59,39 @@ class DateWindow {
   int get hashCode => Object.hash(days, start, end);
 }
 
+/// The app's date-range calendar: up to three years back, ending today.
+/// Returns whole days, from midnight to 23:59:59, or null if cancelled.
+Future<DateTimeRange?> pickDateRange(
+  BuildContext context, {
+  DateTimeRange? initial,
+}) async {
+  final now = DateTime.now();
+  final range = await showDateRangePicker(
+    context: context,
+    firstDate: DateTime(now.year - 3),
+    lastDate: now,
+    initialDateRange: initial,
+    builder: (context, child) => Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: Theme.of(context).colorScheme.copyWith(
+          primary: AppColors.primary,
+          onPrimary: Colors.white,
+        ),
+      ),
+      child: child!,
+    ),
+  );
+  if (range == null) return null;
+  return DateTimeRange(
+    start: DateTime(range.start.year, range.start.month, range.start.day),
+    end: DateTime(range.end.year, range.end.month, range.end.day, 23, 59, 59),
+  );
+}
+
+/// "1 Nov – 10 Nov 2026" style label for a range.
+String formatRangeShort(DateTime from, DateTime to) =>
+    '${formatDateShort(from.toIso8601String())} – ${formatDateShort(to.toIso8601String())}';
+
 /// Preset chips plus a calendar chip that opens the range picker.
 class DateWindowChips extends StatelessWidget {
   const DateWindowChips({
@@ -68,37 +110,19 @@ class DateWindowChips extends StatelessWidget {
   final String customLabel;
 
   Future<void> _pick(BuildContext context) async {
-    final now = DateTime.now();
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(now.year - 3),
-      lastDate: now,
-      initialDateRange: value.isCustom
+    final range = await pickDateRange(
+      context,
+      initial: value.isCustom
           ? DateTimeRange(start: value.from, end: value.to)
           : null,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme.copyWith(
-            primary: AppColors.primary,
-            onPrimary: Colors.white,
-          ),
-        ),
-        child: child!,
-      ),
     );
-    if (range == null) return;
-    onChanged(
-      DateWindow.custom(
-        DateTime(range.start.year, range.start.month, range.start.day),
-        DateTime(range.end.year, range.end.month, range.end.day, 23, 59, 59),
-      ),
-    );
+    if (range != null) onChanged(DateWindow.custom(range.start, range.end));
   }
 
   @override
   Widget build(BuildContext context) {
     final customText = value.isCustom
-        ? '${formatDateShort(value.from.toIso8601String())} – ${formatDateShort(value.to.toIso8601String())}'
+        ? formatRangeShort(value.from, value.to)
         : customLabel;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
