@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'shared/widgets/max_width_frame.dart';
 import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -160,35 +161,39 @@ class PokopayApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) {
         final l10n = AppLocalizations.of(context);
-        return AppGate(
-          updateTitle: l10n.updateRequiredTitle,
-          updateBody: l10n.updateRequiredBody,
-          updateButton: l10n.updateRequiredButton,
-          maintenanceTitle: l10n.maintenanceTitle,
-          blockedTitle: l10n.deviceBlockedTitle,
-          blockedBody: l10n.deviceBlockedBody,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final lock = ref.watch(appLockProvider);
-              final signedIn =
-                  ref.watch(authControllerProvider).status ==
-                  AuthStatus.authenticated;
-              final show = signedIn && (lock.locked || lock.covered);
-              return Stack(
-                children: [
-                  Listener(
-                    behavior: HitTestBehavior.translucent,
-                    onPointerDown: (_) =>
-                        ref.read(sessionTimeoutProvider.notifier).touch(),
-                    child: child ?? const SizedBox.shrink(),
-                  ),
-                  if (show)
-                    Positioned.fill(
-                      child: LockScreen(covered: lock.covered && !lock.locked),
+        return MaxWidthFrame(
+          child: AppGate(
+            updateTitle: l10n.updateRequiredTitle,
+            updateBody: l10n.updateRequiredBody,
+            updateButton: l10n.updateRequiredButton,
+            maintenanceTitle: l10n.maintenanceTitle,
+            blockedTitle: l10n.deviceBlockedTitle,
+            blockedBody: l10n.deviceBlockedBody,
+            child: Consumer(
+              builder: (context, ref, _) {
+                final lock = ref.watch(appLockProvider);
+                final signedIn =
+                    ref.watch(authControllerProvider).status ==
+                    AuthStatus.authenticated;
+                final show = signedIn && (lock.locked || lock.covered);
+                return Stack(
+                  children: [
+                    Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerDown: (_) =>
+                          ref.read(sessionTimeoutProvider.notifier).touch(),
+                      child: child ?? const SizedBox.shrink(),
                     ),
-                ],
-              );
-            },
+                    if (show)
+                      Positioned.fill(
+                        child: LockScreen(
+                          covered: lock.covered && !lock.locked,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         );
       },
