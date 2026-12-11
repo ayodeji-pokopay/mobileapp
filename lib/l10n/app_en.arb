@@ -948,6 +948,7 @@
   "roleCashier": "Cashier",
   "roleManagerHint": "Sees sales, balances and payouts, and can change settings. Can't manage staff.",
   "roleCashierHint": "Sees today's takings and receipts. No balances, payouts or settings.",
+  "roleViewerHint": "Read-only. Sees sales and settlements but can't change anything.",
   "staffActive": "Active",
   "staffInactive": "Access off",
   "staffInvited": "Invited",

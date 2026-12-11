@@ -97,7 +97,7 @@ abstract final class StaffRoles {
   static const manager = 'MANAGER';
   static const cashier = 'CASHIER';
   static const viewer = 'VIEWER';
-  static const assignable = [manager, cashier];
+  static const assignable = [manager, cashier, viewer];
 }
 
 /// One row of `GET /merchant/staff/activity`.

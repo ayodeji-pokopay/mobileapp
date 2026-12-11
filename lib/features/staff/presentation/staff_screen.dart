@@ -180,12 +180,11 @@ class _RolePicker extends StatelessWidget {
           onChanged: (i) => onChanged(StaffRoles.assignable[i]),
         ),
         const SizedBox(height: 6),
-        Text(
-          role == StaffRoles.manager
-              ? l10n.roleManagerHint
-              : l10n.roleCashierHint,
-          style: AppText.body(size: 12.5, color: AppColors.textTertiary),
-        ),
+        Text(switch (role) {
+          StaffRoles.manager => l10n.roleManagerHint,
+          StaffRoles.viewer => l10n.roleViewerHint,
+          _ => l10n.roleCashierHint,
+        }, style: AppText.body(size: 12.5, color: AppColors.textTertiary)),
       ],
     );
   }
