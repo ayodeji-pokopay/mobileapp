@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'core/config/screenshot_mode.dart';
 import 'shared/widgets/max_width_frame.dart';
 import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
@@ -175,7 +176,10 @@ class PokopayApp extends ConsumerWidget {
                 final signedIn =
                     ref.watch(authControllerProvider).status ==
                     AuthStatus.authenticated;
-                final show = signedIn && (lock.locked || lock.covered);
+                final show =
+                    signedIn &&
+                    (lock.locked || lock.covered) &&
+                    !kScreenshotMode;
                 return Stack(
                   children: [
                     Listener(

@@ -126,13 +126,16 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: bio ? _tryBiometrics : null,
-                      icon: const Icon(
-                        LucideIcons.fingerprintPattern,
-                        size: 18,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: ElevatedButton.icon(
+                        onPressed: bio ? _tryBiometrics : null,
+                        icon: const Icon(
+                          LucideIcons.fingerprintPattern,
+                          size: 18,
+                        ),
+                        label: Text(l10n.lockUnlockWithBiometrics),
                       ),
-                      label: Text(l10n.lockUnlockWithBiometrics),
                     ),
                   ] else
                     _Keypad(

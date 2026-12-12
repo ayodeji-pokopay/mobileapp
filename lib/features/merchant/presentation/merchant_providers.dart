@@ -1,3 +1,4 @@
+import '../../../core/config/screenshot_mode.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,7 +33,7 @@ final summaryProvider = FutureProvider<MerchantSettlementSummary>((ref) {
 
 class SalesPeriodNotifier extends Notifier<String> {
   @override
-  String build() => 'WEEKLY';
+  String build() => screenshotSalesPeriod ?? 'WEEKLY';
 
   void set(String value) => state = value;
 }

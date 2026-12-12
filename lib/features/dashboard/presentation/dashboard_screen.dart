@@ -1,3 +1,4 @@
+import '../../../core/config/screenshot_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -165,14 +166,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               const ApprovalWarningCard(),
               const SizedBox(height: 12),
               const TerminalStrip(),
-              if (integrity?.compromised == true) ...[
+              if (integrity?.compromised == true && !kScreenshotMode) ...[
                 const SizedBox(height: 12),
                 const DeviceWarningBanner(),
               ],
               if (lock.loaded &&
                   lock.settings.enabled &&
                   !lock.hasPin &&
-                  !_pinPromptDismissed) ...[
+                  !_pinPromptDismissed &&
+                  !kScreenshotMode) ...[
                 const SizedBox(height: 12),
                 SetPinCard(
                   onDismiss: () => setState(() => _pinPromptDismissed = true),
@@ -185,7 +187,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   onTap: () => context.push(AppRoutes.notifications),
                 ),
               ],
-              if (_showFeedback) ...[
+              if (_showFeedback && !kScreenshotMode) ...[
                 const SizedBox(height: 12),
                 _FeedbackBanner(
                   onDismiss: () => setState(() => _showFeedback = false),
