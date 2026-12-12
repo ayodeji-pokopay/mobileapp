@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,10 +59,30 @@ class ReceiptPrinter {
     if (paper != null) await p.setInt(_paperKey, paper);
   }
 
-  Future<bool> bluetoothOn() => PrintBluetoothThermal.bluetoothEnabled;
+  static const _btChannel = MethodChannel('pokopay/bluetooth');
+
+  /// Android 12+ needs the "Nearby devices" permission at runtime, and the
+  /// printer plugin silently never answers without it. Asks if needed;
+  /// true on iOS and older Android.
+  Future<bool> ensurePermission() async {
+    if (!Platform.isAndroid) return true;
+    try {
+      return await _btChannel.invokeMethod<bool>('ensurePermission') ?? false;
+    } on MissingPluginException {
+      return true;
+    }
+  }
+
+  // The plugin can leave calls unanswered; never wait on it forever.
+  static const _pluginTimeout = Duration(seconds: 8);
+
+  Future<bool> bluetoothOn() =>
+      PrintBluetoothThermal.bluetoothEnabled.timeout(_pluginTimeout);
 
   Future<List<PrinterDevice>> paired() async {
-    final list = await PrintBluetoothThermal.pairedBluetooths;
+    final list = await PrintBluetoothThermal.pairedBluetooths.timeout(
+      _pluginTimeout,
+    );
     return [
       for (final b in list) PrinterDevice(name: b.name, address: b.macAdress),
     ];
@@ -66,6 +90,7 @@ class ReceiptPrinter {
 
   Future<void> _connect(PrinterSettings s) async {
     if (!s.configured) throw PrinterException('NOT_CONFIGURED');
+    if (!await ensurePermission()) throw PrinterException('NO_PERMISSION');
     if (!await bluetoothOn()) throw PrinterException('BLUETOOTH_OFF');
     if (await PrintBluetoothThermal.connectionStatus) return;
     final ok = await PrintBluetoothThermal.connect(

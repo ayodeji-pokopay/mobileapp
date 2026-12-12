@@ -793,6 +793,8 @@
   "printerPrinted": "Sent to printer",
   "printerBluetoothOff": "Turn on Bluetooth to print",
   "printerConnectFailed": "Couldn't reach the printer. Check it's on and in range.",
+  "printerPermissionNeeded": "Allow Nearby devices to find your printer",
+  "printerPermissionHint": "Pokopay needs the Nearby devices permission to connect to a Bluetooth printer. If you said no before, turn it on in your phone's app settings for Pokopay.",
   "terminalRename": "Rename card machine",
   "terminalRenameLabel": "Name",
   "terminalRenameHint": "e.g. Front counter",

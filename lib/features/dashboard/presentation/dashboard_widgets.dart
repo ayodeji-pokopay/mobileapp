@@ -422,6 +422,7 @@ class QuickActionsRow extends ConsumerWidget {
           SnackBar(
             content: Text(switch (e.code) {
               'BLUETOOTH_OFF' => l10n.printerBluetoothOff,
+              'NO_PERMISSION' => l10n.printerPermissionNeeded,
               'NOT_CONFIGURED' => l10n.printerNone,
               _ => l10n.printerConnectFailed,
             }),

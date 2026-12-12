@@ -510,6 +510,8 @@
   "printerPrinted": "An aika zuwa na'urar bugawa",
   "printerBluetoothOff": "Kunna Bluetooth don bugawa",
   "printerConnectFailed": "Ba a iya isa ga na'urar bugawa ba. Duba tana kunne kuma a kusa.",
+  "printerPermissionNeeded": "Ba da izinin Na'urorin kusa don nemo firinta",
+  "printerPermissionHint": "Pokopay na buƙatar izinin Na'urorin kusa don haɗawa da firintar Bluetooth. Idan ka ƙi a baya, kunna shi a saitunan app na wayarka don Pokopay.",
   "terminalRename": "Sauya sunan na'urar kati",
   "terminalRenameLabel": "Suna",
   "terminalRenameHint": "misali Kantin gaba",

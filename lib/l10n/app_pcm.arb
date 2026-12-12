@@ -510,6 +510,8 @@
   "printerPrinted": "Don send to printer",
   "printerBluetoothOff": "On Bluetooth to print",
   "printerConnectFailed": "No fit reach the printer. Check say e dey on and e dey near.",
+  "printerPermissionNeeded": "Allow Nearby devices make e find your printer",
+  "printerPermissionHint": "Pokopay need Nearby devices permission to connect to Bluetooth printer. If you don talk no before, on am for your phone app settings for Pokopay.",
   "terminalRename": "Rename card machine",
   "terminalRenameLabel": "Name",
   "terminalRenameHint": "e.g. Front counter",

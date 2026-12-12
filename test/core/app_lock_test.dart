@@ -63,8 +63,28 @@ void main() {
     );
     addTearDown(again.dispose);
     again.read(appLockProvider);
-    await Future<void>.delayed(Duration.zero);
+    for (var i = 0; i < 50 && !again.read(appLockProvider).loaded; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     expect(again.read(appLockProvider).settings.timeoutMinutes, 5);
     expect(again.read(appLockProvider).settings.enabled, isTrue);
+  });
+
+  test('never locks when there is no PIN and no way to unlock', () async {
+    // Tests have no local_auth plugin, so the device reports no screen lock.
+    final fresh = ProviderContainer(
+      overrides: [secureStorageProvider.overrideWithValue(storage)],
+    );
+    addTearDown(fresh.dispose);
+    fresh.read(appLockProvider);
+    for (var i = 0; i < 50 && !fresh.read(appLockProvider).loaded; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final s = fresh.read(appLockProvider);
+    expect(s.settings.enabled, isTrue);
+    expect(s.hasPin, isFalse);
+    expect(s.locked, isFalse);
+    fresh.read(appLockProvider.notifier).lockNow();
+    expect(fresh.read(appLockProvider).locked, isFalse);
   });
 }

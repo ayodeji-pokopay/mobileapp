@@ -510,6 +510,8 @@
   "printerPrinted": "Ezigara na ngwa mbipụta",
   "printerBluetoothOff": "Gbanye Bluetooth iji bipụta",
   "printerConnectFailed": "Enweghị ike iru ngwa mbipụta. Lelee na ọ gbanyere ma dị nso.",
+  "printerPermissionNeeded": "Kwe ka Ngwaọrụ dị nso chọta igwe mbipụta gị",
+  "printerPermissionHint": "Pokopay chọrọ ikike Ngwaọrụ dị nso iji jikọọ na igwe mbipụta Bluetooth. Ọ bụrụ na i jụrụ na mbụ, gbanye ya na ntọala ngwa ekwentị gị maka Pokopay.",
   "terminalRename": "Gbanwee aha igwe kaadị",
   "terminalRenameLabel": "Aha",
   "terminalRenameHint": "dịka Tebụl ihu",

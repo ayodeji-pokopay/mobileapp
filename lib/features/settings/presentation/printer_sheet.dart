@@ -33,6 +33,7 @@ class PrinterSheet extends ConsumerStatefulWidget {
 class _PrinterSheetState extends ConsumerState<PrinterSheet> {
   List<PrinterDevice>? _paired;
   bool _btOff = false;
+  bool _noPermission = false;
   bool _busy = false;
 
   @override
@@ -43,7 +44,19 @@ class _PrinterSheetState extends ConsumerState<PrinterSheet> {
 
   Future<void> _load() async {
     final p = ref.read(receiptPrinterProvider);
+    if (mounted) setState(() => _paired = null);
     try {
+      final allowed = await p.ensurePermission();
+      if (!allowed) {
+        if (mounted) {
+          setState(() {
+            _noPermission = true;
+            _paired = const [];
+          });
+        }
+        return;
+      }
+      _noPermission = false;
       final on = await p.bluetoothOn();
       final list = on ? await p.paired() : <PrinterDevice>[];
       if (!mounted) return;
@@ -81,6 +94,8 @@ class _PrinterSheetState extends ConsumerState<PrinterSheet> {
           content: Text(
             e.code == 'BLUETOOTH_OFF'
                 ? l10n.printerBluetoothOff
+                : e.code == 'NO_PERMISSION'
+                ? l10n.printerPermissionNeeded
                 : l10n.printerConnectFailed,
           ),
           backgroundColor: AppColors.danger,
@@ -160,6 +175,17 @@ class _PrinterSheetState extends ConsumerState<PrinterSheet> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               ),
+            )
+          else if (_noPermission)
+            Column(
+              children: [
+                EmptyState(
+                  icon: LucideIcons.bluetoothOff,
+                  title: l10n.printerPermissionNeeded,
+                  subtitle: l10n.printerPermissionHint,
+                ),
+                TextButton(onPressed: _load, child: Text(l10n.commonRetry)),
+              ],
             )
           else if (_btOff)
             EmptyState(

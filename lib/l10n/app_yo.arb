@@ -510,6 +510,8 @@
   "printerPrinted": "A ti fi ránṣẹ́ sí ẹ̀rọ ìtẹ̀wé",
   "printerBluetoothOff": "Tan Bluetooth láti tẹ̀wé",
   "printerConnectFailed": "Kò lè dé ẹ̀rọ ìtẹ̀wé. Ṣàyẹ̀wò pé ó wà ní títan àti ní àyíká.",
+  "printerPermissionNeeded": "Gba Àwọn ẹ̀rọ nítòsí láàyè láti rí atẹ̀wé rẹ",
+  "printerPermissionHint": "Pokopay nílò àṣẹ Àwọn ẹ̀rọ nítòsí láti so mọ́ atẹ̀wé Bluetooth. Tí o bá ti kọ̀ tẹ́lẹ̀, tàn án nínú ètò àpù fóònù rẹ fún Pokopay.",
   "terminalRename": "Tún ẹ̀rọ káàdì lórúkọ",
   "terminalRenameLabel": "Orúkọ",
   "terminalRenameHint": "bíi Iwájú kóńtà",

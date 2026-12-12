@@ -112,9 +112,15 @@ class AppLockController extends Notifier<AppLockState>
     final prefs = await SharedPreferences.getInstance();
     final pin = await ref.read(secureStorageProvider).readValue(_pinHashKey);
     final enabled = prefs.getBool(_enabledKey) ?? true;
+    final hasPin = pin != null && pin.isNotEmpty;
+    final bioService = ref.read(biometricServiceProvider);
+    _deviceAuth = await bioService.canUnlockDevice();
+    if (!ref.mounted) return;
     // A cold start always asks to unlock (the previous process may have
-    // been killed in the background, taking its pause timestamp with it).
-    final locked = enabled;
+    // been killed in the background, taking its pause timestamp with it),
+    // but only if there is some way to unlock: otherwise the user could
+    // only sign out.
+    final locked = enabled && (hasPin || _deviceAuth);
     prefs.remove(_pausedAtKey);
     // Lock is on by default; the user can change it in Settings › Security.
     state = state.copyWith(
@@ -126,7 +132,7 @@ class AppLockController extends Notifier<AppLockState>
         useBiometrics: prefs.getBool(_bioKey) ?? true,
       ),
       loaded: true,
-      hasPin: pin != null && pin.isNotEmpty,
+      hasPin: hasPin,
       locked: locked,
     );
     debugPrint(
@@ -134,6 +140,13 @@ class AppLockController extends Notifier<AppLockState>
       'timeout=${state.settings.timeoutMinutes}m pin=${state.hasPin}',
     );
   }
+
+  /// The phone has a passcode or biometrics, so the no-PIN lock screen can
+  /// unlock through the system prompt.
+  bool _deviceAuth = false;
+
+  /// Locking is only useful when the user has a way to unlock again.
+  bool get _canUnlock => state.hasPin || _deviceAuth;
 
   bool get _authenticated =>
       ref.read(authControllerProvider).status == AuthStatus.authenticated;
@@ -172,7 +185,7 @@ class AppLockController extends Notifier<AppLockState>
         );
         this.state = this.state.copyWith(
           covered: false,
-          locked: this.state.locked || shouldLock,
+          locked: this.state.locked || (shouldLock && _canUnlock),
         );
       case AppLifecycleState.detached:
         break;
@@ -181,7 +194,9 @@ class AppLockController extends Notifier<AppLockState>
 
   /// Lock right now (e.g. from a "Lock" button or tests).
   void lockNow() {
-    if (state.settings.enabled) state = state.copyWith(locked: true);
+    if (state.settings.enabled && _canUnlock) {
+      state = state.copyWith(locked: true);
+    }
   }
 
   Future<void> _save(AppLockSettings s) async {

@@ -16,6 +16,17 @@ class BiometricService {
     }
   }
 
+  /// The phone has some screen lock (biometrics or a passcode), so
+  /// [authenticate] can succeed via the passcode fallback even when no
+  /// fingerprint or face is enrolled.
+  Future<bool> canUnlockDevice() async {
+    try {
+      return await _auth.isDeviceSupported();
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> authenticate({required String reason}) async {
     try {
       return await _auth.authenticate(
@@ -35,4 +46,9 @@ final biometricServiceProvider = Provider<BiometricService>((_) {
 
 final biometricAvailableProvider = FutureProvider<bool>((ref) {
   return ref.watch(biometricServiceProvider).isAvailable();
+});
+
+/// True when the phone can verify its owner at all (biometrics or passcode).
+final deviceAuthAvailableProvider = FutureProvider<bool>((ref) {
+  return ref.watch(biometricServiceProvider).canUnlockDevice();
 });

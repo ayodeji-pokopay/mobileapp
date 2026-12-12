@@ -36,9 +36,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   Future<void> _tryBiometrics() async {
     final lock = ref.read(appLockProvider);
-    final available =
-        ref.read(biometricAvailableProvider).asData?.value ?? false;
-    if (!lock.settings.useBiometrics || !available || !mounted) return;
+    final bio = ref.read(biometricAvailableProvider).asData?.value ?? false;
+    final device = ref.read(deviceAuthAvailableProvider).asData?.value ?? false;
+    // With no PIN the system prompt (biometrics or the phone's passcode) is
+    // the only way in, so offer it whatever the biometrics setting says.
+    final canPrompt =
+        (lock.settings.useBiometrics && bio) || (!lock.hasPin && device);
+    if (!canPrompt || !mounted) return;
     await ref
         .read(appLockProvider.notifier)
         .unlockWithBiometrics(AppLocalizations.of(context).lockTitle);
@@ -65,6 +69,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final l10n = AppLocalizations.of(context);
     final lock = ref.watch(appLockProvider);
     final bio = ref.watch(biometricAvailableProvider).asData?.value ?? false;
+    final deviceAuth =
+        ref.watch(deviceAuthAvailableProvider).asData?.value ?? false;
     final left = AppLockController.maxAttempts - lock.failedAttempts;
 
     return Material(
@@ -129,7 +135,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: ElevatedButton.icon(
-                        onPressed: bio ? _tryBiometrics : null,
+                        onPressed: bio || deviceAuth ? _tryBiometrics : null,
                         icon: const Icon(
                           LucideIcons.fingerprintPattern,
                           size: 18,
