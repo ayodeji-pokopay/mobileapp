@@ -17,28 +17,31 @@
 
 ## Full description
 
-Pokopay Merchant puts your business in your pocket. Sign in with the same account you use for your Pokopay card machine and see, at a glance, how today is going and when your money lands.
+Pokopay Merchant puts your business in your pocket. Sign in with the same account you use for your Pokopay card machine and see how today is going, when your money lands, and what your team is doing.
 
-**Today at a glance**
-See gross sales today, how many transactions you've taken, and what is waiting to be settled, right on the home screen.
+TODAY AT A GLANCE
+Gross sales, transaction count and what is waiting to be settled, right on the home screen, compared with the same day last week.
 
-**Sales reports**
-Switch between today, last week, last month, and last year. See total sales, fees, and net amount, a daily sales chart, and a breakdown by card brand.
+SALES AND INSIGHTS
+Sales for any date range, with fees, net amount, a daily chart and a breakdown by card brand and terminal. Insights show your busiest days and hours and why declined payments failed.
 
-**Settlements and payouts**
-Every settlement to your bank, with reference, date, transaction count, fees, and net amount. Tap any settlement for the full breakdown including the bank account it was paid to.
+EVERY TRANSACTION AND RECEIPT
+Search and filter transactions, open the full receipt, and share it with your customer as an image or PDF, or print it on a Bluetooth receipt printer.
 
-**Wallet**
-Your balance, pending amount, and a payouts and fees history in one place.
+SETTLEMENTS AND WALLET
+Every settlement to your bank with reference, date, fees and net amount, plus your wallet balance and payout history. Download statements as PDF.
 
-**Your stores and card machines**
-Business details and the terminal IDs assigned to you.
+STORES AND CARD MACHINES
+See each card machine's status, battery and connection at a glance.
 
-**Secure by design**
-Sign in with your email and password, then unlock with Face ID, Touch ID, or your phone's fingerprint sensor. Sessions are protected with bank-grade encryption.
+YOUR TEAM
+Invite staff, choose their role and which terminals they can see, and review their activity.
 
-**Works when the network doesn't**
-The app keeps your last synced figures so you can still check your numbers on a poor connection, and refreshes automatically when you are back online.
+ALERTS
+Get notified about unusual activity, such as a burst of reversals on one terminal, and review it in the app.
+
+SECURE BY DESIGN
+Two-step verification, Face ID or fingerprint unlock, an app lock PIN, automatic sign-out when idle, and a list of signed-in devices you can revoke.
 
 Pokopay Merchant is for businesses that accept payments with Pokopay. If you don't have a Pokopay account yet, visit pokopayng.com to get started.
 

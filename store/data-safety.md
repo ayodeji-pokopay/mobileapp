@@ -19,9 +19,9 @@ Use these answers for the Google Play **Data safety** form and the App Store Con
 | Financial info › Other financial info | Yes | No | No | Yes | App functionality (sales, settlements, masked payout account) |
 | Financial info › Payment info | No | — | — | — | Card numbers are never shown or stored |
 | App activity › App interactions | No | — | — | — | No analytics SDK |
-| App info and performance › Crash logs | Yes | Yes (Sentry, service provider) | No | No | Analytics (crash diagnostics) |
-| App info and performance › Diagnostics | Yes | Yes (Sentry) | No | No | Analytics (crash diagnostics) |
-| Device or other IDs | No | — | — | — | No advertising ID; Sentry uses a random install ID only |
+| App info and performance › Crash logs | No | — | — | — | Sentry is not enabled in release builds yet (no DSN). Switch to Yes / shared with Sentry when it is |
+| App info and performance › Diagnostics | No | — | — | — | As above |
+| Device or other IDs | Yes | No | No | Yes | App functionality: a random device ID sent with sign-in (signed-in devices list) and the push-notification token. No advertising ID |
 | Location | No | — | — | — | — |
 
 **Security practices:** Data is encrypted in transit; users can request deletion; no independent security review claimed.
