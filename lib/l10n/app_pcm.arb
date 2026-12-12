@@ -665,6 +665,7 @@
   "roleCashier": "Cashier",
   "roleManagerHint": "Dey see sales, balance and payouts, and fit change settings. No fit manage staff.",
   "roleCashierHint": "Dey see today money and receipts. No balance, payouts or settings.",
+  "roleViewerHint": "Na only to look. E fit see sales and settlement but e no fit change anything.",
   "staffActive": "Active",
   "staffInactive": "Access off",
   "staffInvited": "Invited",

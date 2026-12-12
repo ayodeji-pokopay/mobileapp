@@ -665,6 +665,7 @@
   "roleCashier": "Mai karɓar kuɗi",
   "roleManagerHint": "Yana ganin tallace-tallace, ma'auni da biyan kuɗi, kuma yana iya canza saituna. Ba zai iya sarrafa ma'aikata ba.",
   "roleCashierHint": "Yana ganin kuɗin yau da rasit. Babu ma'auni, biyan kuɗi ko saituna.",
+  "roleViewerHint": "Kallo kawai. Yana ganin tallace-tallace da biyan kuɗi amma ba zai iya canza komai ba.",
   "staffActive": "Yana aiki",
   "staffInactive": "An kashe shiga",
   "staffInvited": "An gayyata",

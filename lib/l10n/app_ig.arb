@@ -665,6 +665,7 @@
   "roleCashier": "Onye na-anakọta ego",
   "roleManagerHint": "Na-ahụ ahịa, ego dị na ịkwụ ụgwọ, ma nwee ike gbanwee ntọala. Enweghị ike ijikwa ndị ọrụ.",
   "roleCashierHint": "Na-ahụ ego e nwetara taa na nnata. Enweghị ego dị, ịkwụ ụgwọ ma ọ bụ ntọala.",
+  "roleViewerHint": "Ilele naanị. Ọ na-ahụ ahịa na ịkwụ ụgwọ mana ọ nweghị ike ịgbanwe ihe ọ bụla.",
   "staffActive": "Na-arụ ọrụ",
   "staffInactive": "Mbanye agbanyụrụ",
   "staffInvited": "Akpọrọ",

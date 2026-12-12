@@ -665,6 +665,7 @@
   "roleCashier": "Agbowó",
   "roleManagerHint": "Ó rí títà, ìwọ̀n owó àti ìsanwó, ó sì lè yí ètò padà. Kò lè ṣàkóso òṣìṣẹ́.",
   "roleCashierHint": "Ó rí owó tí a gbà lónìí àti ìwé-ẹ̀rí. Kò sí ìwọ̀n owó, ìsanwó tàbí ètò.",
+  "roleViewerHint": "Wíwò nìkan. Ó ń rí ọjà àti ìsanwó ṣùgbọ́n kò lè yí ohunkóhun padà.",
   "staffActive": "Ń ṣiṣẹ́",
   "staffInactive": "Ìwọlé ti pa",
   "staffInvited": "A ti pè",
