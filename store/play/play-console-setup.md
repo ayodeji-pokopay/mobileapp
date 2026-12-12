@@ -37,7 +37,7 @@ Fill-in sheet for Google Play Console, in the order Play shows it. Everything re
 
 ### Content rating
 Start the questionnaire.
-- Email: `support@pokopay.com`
+- Email: `support@pokopayng.com`
 - Category: **All other app types**
 - Answer **No** to every content question (violence, sexuality, language, controlled substances, gambling, user interaction/sharing, location sharing, digital purchases).
 
@@ -85,7 +85,7 @@ Choose the options that describe the app. The app shows merchant sales, settleme
 |---|---|
 | Category | Finance |
 | Tags | Business, Finance (Play suggests these) |
-| Email | support@pokopay.com |
+| Email | support@pokopayng.com |
 | Phone | +44 7354 795968 (or a Nigerian support line) |
 | Website | https://pokopayng.com |
 
