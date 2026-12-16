@@ -347,6 +347,21 @@ class AuthController extends Notifier<AuthState> {
     );
   }
 
+  /// Permanently closes the signed-in user's account, then signs out.
+  Future<void> deleteAccount({required String password}) async {
+    final mid = state.mid;
+    await _repo.deleteAccount(password: password);
+    if (mid != null) {
+      try {
+        await ref.read(pushServiceProvider).unregister(mid: mid);
+      } catch (_) {
+        // The account is already gone; push cleanup is best effort.
+      }
+    }
+    ref.invalidate(deviceEnrolledProvider);
+    state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
   Future<void> logout({bool idle = false}) async {
     final mid = state.mid;
     if (mid != null) {

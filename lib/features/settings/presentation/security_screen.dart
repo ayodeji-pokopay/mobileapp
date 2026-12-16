@@ -221,6 +221,23 @@ class SecurityScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 22),
+          SectionLabel(l10n.deleteAccountSection, color: AppColors.textSecondary),
+          ListCard(
+            children: [
+              ListRow(
+                leading: Icon(
+                  LucideIcons.trash2,
+                  size: 20,
+                  color: AppColors.danger,
+                ),
+                title: l10n.deleteAccountTitle,
+                titleColor: AppColors.danger,
+                subtitle: l10n.deleteAccountHint,
+                onTap: () => showDeleteAccountSheet(context),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -228,6 +245,147 @@ class SecurityScreen extends ConsumerWidget {
               l10n.lockFootnote(AppLockController.maxAttempts),
               style: AppText.body(size: 12, color: AppColors.textTertiary),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Confirms account deletion with the user's password. On success the
+/// auth state flips to signed out and the router returns to login.
+Future<void> showDeleteAccountSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => const _DeleteAccountSheet(),
+  );
+}
+
+class _DeleteAccountSheet extends ConsumerStatefulWidget {
+  const _DeleteAccountSheet();
+
+  @override
+  ConsumerState<_DeleteAccountSheet> createState() =>
+      _DeleteAccountSheetState();
+}
+
+class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
+    final password = _password.text;
+    if (password.isEmpty) {
+      setState(() => _error = l10n.deleteAccountPasswordRequired);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .deleteAccount(password: password);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.deleteAccountDone)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = describeError(e, l10n);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        16 + (inset > 0 ? inset : bottom),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.hairline,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(l10n.deleteAccountConfirmTitle, style: AppText.money(size: 17)),
+          const SizedBox(height: 8),
+          Text(
+            l10n.deleteAccountConfirmBody,
+            style: AppText.body(size: 13, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            autofocus: true,
+            obscureText: true,
+            enabled: !_busy,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: l10n.deleteAccountPasswordLabel,
+              fillColor: AppColors.canvas,
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: AppText.body(size: 13, color: AppColors.danger),
+            ),
+          ],
+          const SizedBox(height: 16),
+          ElevatedButton(
+            key: const Key('deleteAccountConfirm'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(l10n.deleteAccountConfirmButton),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(l10n.commonCancel),
           ),
         ],
       ),

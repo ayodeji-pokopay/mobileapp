@@ -1191,5 +1191,14 @@
   "cvmSignature": "Signature",
   "cvmNone": "No verification",
   "receiptEntryMode": "Card read",
-  "receiptVerification": "Verified by"
+  "receiptVerification": "Verified by",
+  "deleteAccountSection": "Account",
+  "deleteAccountTitle": "Delete account",
+  "deleteAccountHint": "Close your Pokopay sign-in permanently",
+  "deleteAccountConfirmTitle": "Delete your account?",
+  "deleteAccountConfirmBody": "Your sign-in will be closed and you'll be signed out on every device. This can't be undone. Transaction and settlement records are kept as the law requires. If you own the business, contact Pokopay support to close the merchant account and its terminals.",
+  "deleteAccountPasswordLabel": "Enter your password to confirm",
+  "deleteAccountPasswordRequired": "Enter your password.",
+  "deleteAccountConfirmButton": "Delete my account",
+  "deleteAccountDone": "Your account has been deleted."
 }
