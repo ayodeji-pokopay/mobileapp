@@ -85,13 +85,13 @@ maestro test .maestro/setup/ensure-signed-out.yaml
 maestro test .maestro
 ```
 
-For authenticated coverage against a local backend, start `../Engine/ops/maestro/run-backend.sh`
+For authenticated coverage against a local backend, start `../Engine/ops/fixtures/run-backend.sh`
 in one terminal. It provisions an encrypted, local-only merchant test account and
 stores its generated credentials outside the repository. In another terminal, source
 those credentials and launch the app on the booted simulator against the local API:
 
 ```bash
-source ~/.pokopay/maestro/credentials.env
+source ~/.pokopay/local-fixture/credentials.env
 flutter run -d <simulator-id> --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
@@ -102,11 +102,11 @@ the dedicated simulator's local app preferences so each journey can cold-start
 without biometric interaction:
 
 ```bash
-source ~/.pokopay/maestro/credentials.env
+source ~/.pokopay/local-fixture/credentials.env
 maestro test .maestro/setup/prepare-signed-in.yaml \
-  -e MAESTRO_EMAIL="$MAESTRO_EMAIL" \
-  -e MAESTRO_PASSWORD="$MAESTRO_PASSWORD" \
-  -e MAESTRO_TOTP_SECRET="$MAESTRO_TOTP_SECRET"
+  -e FIXTURE_EMAIL="$FIXTURE_EMAIL" \
+  -e FIXTURE_PASSWORD="$FIXTURE_PASSWORD" \
+  -e FIXTURE_TOTP_SECRET="$FIXTURE_TOTP_SECRET"
 ```
 
 Authenticated journeys are in `.maestro/signed-in/`. They cover dashboard and
@@ -129,8 +129,8 @@ file. The validation test does not complete sign-in:
 
 ```bash
 maestro test .maestro/two-factor/01-two-factor-validation.yaml \
-  -e MAESTRO_EMAIL="$MAESTRO_EMAIL" \
-  -e MAESTRO_PASSWORD="$MAESTRO_PASSWORD"
+  -e FIXTURE_EMAIL="$FIXTURE_EMAIL" \
+  -e FIXTURE_PASSWORD="$FIXTURE_PASSWORD"
 ```
 
 The sign-in flow calculates a fresh TOTP after the MFA challenge appears, so pass
@@ -138,9 +138,9 @@ the secret rather than a precomputed, expiring code:
 
 ```bash
 maestro test .maestro/two-factor/02-two-factor-sign-in.yaml \
-  -e MAESTRO_EMAIL="$MAESTRO_EMAIL" \
-  -e MAESTRO_PASSWORD="$MAESTRO_PASSWORD" \
-  -e MAESTRO_TOTP_SECRET="$MAESTRO_TOTP_SECRET"
+  -e FIXTURE_EMAIL="$FIXTURE_EMAIL" \
+  -e FIXTURE_PASSWORD="$FIXTURE_PASSWORD" \
+  -e FIXTURE_TOTP_SECRET="$FIXTURE_TOTP_SECRET"
 ```
 
 Maestro debug output can include values passed with `-e`; keep its local test

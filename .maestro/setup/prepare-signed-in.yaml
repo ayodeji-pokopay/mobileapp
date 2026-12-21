@@ -1,5 +1,5 @@
 appId: com.pokopay.pokopay
-name: Prepare the signed-in Maestro test account
+name: Prepare the signed-in local fixture account
 ---
 - runFlow:
     file: ../two-factor/02-two-factor-sign-in.yaml
