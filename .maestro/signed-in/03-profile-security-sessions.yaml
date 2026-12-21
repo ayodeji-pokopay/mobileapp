@@ -1,0 +1,22 @@
+appId: com.pokopay.pokopay
+name: Profile, password and signed-in device screens
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- tapOn:
+    text: ".*@.*"
+- assertVisible: ".*First name.*"
+- assertVisible: ".*Last name.*"
+- tapOn: "Back"
+- tapOn: ".*Security.*"
+- assertVisible: ".*Security.*"
+- tapOn: ".*Change password.*"
+- assertVisible: ".*Current password.*"
+- tapOn: "Update password"
+- assertVisible: "Current password required"
+- assertVisible: "New password required"
+- tapOn: "Back"
+- tapOn: ".*Signed-in devices.*"
+- assertVisible: ".*Signed-in devices.*"

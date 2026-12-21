@@ -1,0 +1,18 @@
+appId: com.pokopay.pokopay
+name: Account deletion requires confirmation and password
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- tapOn: ".*Security.*"
+- assertVisible: ".*Security.*"
+- tapOn: ".*Delete account.*"
+- assertVisible: ".*Delete your account.*"
+- assertVisible: ".*Enter your password to confirm.*"
+- tapOn: ".*Delete your account.*"
+- tapOn: "Delete my account"
+- assertVisible: "Enter your password."
+- tapOn: "Cancel"
+- assertNotVisible: ".*Delete your account.*"
+- assertVisible: ".*Security.*"

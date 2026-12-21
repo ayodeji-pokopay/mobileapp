@@ -1,0 +1,17 @@
+appId: com.pokopay.pokopay
+name: Dashboard account drawer navigation
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- assertVisible: ".*Available balance.*"
+- tapOn: ".*Open account menu.*"
+- assertVisible: "My business"
+- assertVisible: ".*Settled.*"
+- assertVisible: ".*Insights.*"
+- assertVisible: ".*Settings.*"
+- assertVisible: "Log out"
+- tapOn: ".*Insights.*"
+- assertVisible: ".*Insights.*"
+- tapOn: "Back"
+- assertVisible: ".*Available balance.*"

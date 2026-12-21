@@ -1,0 +1,18 @@
+appId: com.pokopay.pokopay
+name: Two-step sign-in validates authenticator codes
+---
+- launchApp:
+    stopApp: true
+- assertVisible: "Welcome back"
+- tapOn: "you@company.com"
+- inputText: ${MAESTRO_EMAIL}
+- tapOn: "••••••••"
+- inputText: ${MAESTRO_PASSWORD}
+- tapOn: "Sign in"
+- assertVisible: "Two-step verification"
+- tapOn: "Verify"
+- assertVisible: "Enter the 6-digit code."
+- tapOn: "Use a recovery code instead"
+- assertVisible: "Recovery code"
+- tapOn: "Use my authenticator app"
+- assertVisible: "Authenticator code"

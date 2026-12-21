@@ -1,0 +1,12 @@
+appId: com.pokopay.pokopay
+name: Password recovery validates the email before sending
+---
+- launchApp
+- assertVisible: "Welcome back"
+- tapOn: "Forgot?"
+- tapOn: "Send reset link"
+- assertVisible: "Email required"
+- tapOn: "you@company.com"
+- inputText: "not-an-email"
+- pressKey: Enter
+- assertVisible: "Enter a valid email"

@@ -1,0 +1,9 @@
+appId: com.pokopay.pokopay
+name: Notifications feed opens from settings
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- tapOn: ".*Notifications.*"
+- assertVisible: ".*Notifications.*"
