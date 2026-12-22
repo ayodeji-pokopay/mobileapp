@@ -893,5 +893,14 @@
   "cvmSignature": "Mbinye aka",
   "cvmNone": "Enweghị nkwado",
   "receiptEntryMode": "Otu esi gụọ kaadị",
-  "receiptVerification": "E kwadoro site na"
+  "receiptVerification": "E kwadoro site na",
+  "deleteAccountSection": "Akaụntụ",
+  "deleteAccountTitle": "Hichapụ akaụntụ",
+  "deleteAccountHint": "Mechie ịbanye Pokopay gị ruo mgbe ebighị ebi",
+  "deleteAccountConfirmTitle": "Ị̀ chọrọ ihichapụ akaụntụ gị?",
+  "deleteAccountConfirmBody": "A ga-emechi ịbanye gị ma wepụ gị na ngwaọrụ niile. Enweghị ike ịgbanwe nke a. A ga-edebe ndekọ azụmahịa na ịkwụ ụgwọ dịka iwu chọrọ. Ọ bụrụ na ị nwere azụmahịa ahụ, kpọtụrụ nkwado Pokopay ka ha mechie akaụntụ onye ahịa na ngwaọrụ ya.",
+  "deleteAccountPasswordLabel": "Tinye paswọọdụ gị iji kwado",
+  "deleteAccountPasswordRequired": "Tinye paswọọdụ gị.",
+  "deleteAccountConfirmButton": "Hichapụ akaụntụ m",
+  "deleteAccountDone": "Ehichapụla akaụntụ gị."
 }
