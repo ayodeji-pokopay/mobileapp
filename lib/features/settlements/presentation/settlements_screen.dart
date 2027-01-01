@@ -36,7 +36,7 @@ class SettlementsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettlementsScreenState extends ConsumerState<SettlementsScreen> {
-  static const _statuses = [null, 'COMPLETED', 'PENDING', 'FAILED'];
+  static const _statuses = [null, 'SUCCESSFUL', 'PENDING', 'FAILED'];
   late int _segment = switch (widget.initialTab) {
     'statements' => 1,
     'invoices' => 2,
@@ -295,7 +295,7 @@ class _SettlementsScreenState extends ConsumerState<SettlementsScreen> {
   AppLocalizations l10n,
 ) {
   return switch ((status ?? 'PENDING').toUpperCase()) {
-    'COMPLETED' => (
+    'SUCCESSFUL' => (
       LucideIcons.circleCheck,
       PillTone.success,
       l10n.statusCompleted,
