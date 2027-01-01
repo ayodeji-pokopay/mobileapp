@@ -893,5 +893,14 @@
   "cvmSignature": "Signature",
   "cvmNone": "No verification",
   "receiptEntryMode": "Card read",
-  "receiptVerification": "Verified by"
+  "receiptVerification": "Verified by",
+  "deleteAccountSection": "Account",
+  "deleteAccountTitle": "Delete account",
+  "deleteAccountHint": "Close your Pokopay sign-in forever",
+  "deleteAccountConfirmTitle": "You wan delete your account?",
+  "deleteAccountConfirmBody": "We go close your sign-in and comot you for every device. You no fit undo am. We go keep transaction and settlement records as law talk. If na you get the business, contact Pokopay support make dem close the merchant account and im terminals.",
+  "deleteAccountPasswordLabel": "Put your password to confirm",
+  "deleteAccountPasswordRequired": "Put your password.",
+  "deleteAccountConfirmButton": "Delete my account",
+  "deleteAccountDone": "We don delete your account."
 }

@@ -1,0 +1,14 @@
+appId: com.pokopay.pokopay
+name: Staff activity history opens from staff management
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Staff.*"
+    direction: DOWN
+- tapOn: ".*Staff.*"
+- tapOn: ".*Activity.*"
+- assertVisible: ".*Staff activity.*"

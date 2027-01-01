@@ -1,0 +1,15 @@
+appId: com.pokopay.pokopay
+name: Invitation acceptance validates required details
+---
+- launchApp
+- assertVisible: "Welcome back"
+- tapOn: "Invited to join a business? Enter your code"
+- assertVisible: "Invitation code"
+- scrollUntilVisible:
+    element:
+      text: "Create my account"
+    direction: DOWN
+- tapOn: "Create my account"
+- assertVisible: "Enter your invitation code."
+- assertVisible: "Required"
+- assertVisible: "New password required"

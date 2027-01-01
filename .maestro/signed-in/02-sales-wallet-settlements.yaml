@@ -1,0 +1,30 @@
+appId: com.pokopay.pokopay
+name: Sales, wallet and settlement navigation
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- tapOn: ".*Sales.*"
+- assertVisible: "Overview"
+- assertVisible: ".*Transactions.*"
+- tapOn: ".*Transactions.*"
+- assertVisible: ".*Transactions.*"
+- tapOn: ".*Analytics.*"
+- assertVisible: ".*Analytics.*"
+- tapOn: "Overview"
+- tapOn: ".*Wallet.*"
+- assertVisible: ".*Payout history.*"
+- tapOn: "Payouts"
+- tapOn: "Fees"
+- tapOn: "All"
+- tapOn: "Statement"
+- assertVisible: ".*Statements.*"
+- tapOn: "History"
+- assertVisible: "Completed"
+- assertVisible: "Pending"
+- assertVisible: "Failed"
+- tapOn: "Completed"
+- tapOn: "Pending"
+- tapOn: "Failed"
+- tapOn: "All"

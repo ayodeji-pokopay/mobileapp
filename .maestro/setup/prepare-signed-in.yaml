@@ -1,0 +1,15 @@
+appId: com.pokopay.pokopay
+name: Prepare the signed-in local fixture account
+---
+- runFlow:
+    file: ../two-factor/02-two-factor-sign-in.yaml
+- tapOn: ".*Settings.*"
+- tapOn: ".*Security.*"
+- assertVisible: ".*Lock the app.*"
+- runFlow:
+    when:
+      visible: ".*Lock after.*"
+    commands:
+      - tapOn:
+          point: "86%,63%"
+- assertNotVisible: ".*Lock after.*"

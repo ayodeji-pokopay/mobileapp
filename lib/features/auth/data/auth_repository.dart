@@ -325,6 +325,23 @@ class AuthRepository {
     }
   }
 
+  /// Deletes the signed-in user's account after re-checking their
+  /// password. The backend disables the account and revokes every
+  /// session; local credentials are cleared here either way.
+  Future<void> deleteAccount({required String password}) async {
+    try {
+      await _api.dio.delete<void>(
+        '/api/v1/users/me',
+        data: {'password': password},
+      );
+    } on DioException catch (e) {
+      throw AuthException(_extractError(e), code: _extractCode(e));
+    }
+    await _storage.clearDeviceToken();
+    await _storage.clear();
+    await _cache?.clear();
+  }
+
   // ── Password reset ──────────────────────────────────────────────────
 
   /// Always resolves; the backend never reveals whether the email exists.

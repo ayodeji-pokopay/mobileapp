@@ -893,5 +893,14 @@
   "cvmSignature": "Ìbuwọ́lù",
   "cvmNone": "Kò sí ìfìdímúlẹ̀",
   "receiptEntryMode": "Bí a ṣe ka káàdì",
-  "receiptVerification": "Ìfìdímúlẹ̀"
+  "receiptVerification": "Ìfìdímúlẹ̀",
+  "deleteAccountSection": "Àkọọ́lẹ̀",
+  "deleteAccountTitle": "Pa àkọọ́lẹ̀ rẹ́",
+  "deleteAccountHint": "Pa ìwọlé Pokopay rẹ dé títí láé",
+  "deleteAccountConfirmTitle": "Ṣé o fẹ́ pa àkọọ́lẹ̀ rẹ rẹ́?",
+  "deleteAccountConfirmBody": "A ó ti ìwọlé rẹ pa, a ó sì mú ọ jáde lórí gbogbo ẹ̀rọ. A kò lè yí èyí padà. A ó tọ́jú àkọsílẹ̀ ìdúnàádúrà àti ìsanwó gẹ́gẹ́ bí òfin ṣe béèrè. Tí o bá ni iṣẹ́ òwò náà, kàn sí ìrànlọ́wọ́ Pokopay láti ti àkọọ́lẹ̀ oníṣòwò àti àwọn ẹ̀rọ rẹ̀ pa.",
+  "deleteAccountPasswordLabel": "Tẹ ọ̀rọ̀ aṣínà rẹ láti fìdí rẹ̀ múlẹ̀",
+  "deleteAccountPasswordRequired": "Tẹ ọ̀rọ̀ aṣínà rẹ.",
+  "deleteAccountConfirmButton": "Pa àkọọ́lẹ̀ mi rẹ́",
+  "deleteAccountDone": "A ti pa àkọọ́lẹ̀ rẹ rẹ́."
 }

@@ -1,0 +1,17 @@
+appId: com.pokopay.pokopay
+name: Report recipients reject invalid email addresses
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Send reports to.*"
+    direction: DOWN
+- tapOn: ".*Send reports to.*"
+- assertVisible: "Up to 5 email addresses."
+- tapOn: "name@company.com"
+- inputText: "not-an-email"
+- tapOn: "Add"
+- assertVisible: "Enter a valid email"

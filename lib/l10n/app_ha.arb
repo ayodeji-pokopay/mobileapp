@@ -893,5 +893,14 @@
   "cvmSignature": "Sa hannu",
   "cvmNone": "Babu tabbatarwa",
   "receiptEntryMode": "Yadda aka karanta kati",
-  "receiptVerification": "An tabbatar ta"
+  "receiptVerification": "An tabbatar ta",
+  "deleteAccountSection": "Asusu",
+  "deleteAccountTitle": "Share asusu",
+  "deleteAccountHint": "Rufe shigarka ta Pokopay har abada",
+  "deleteAccountConfirmTitle": "Ka share asusunka?",
+  "deleteAccountConfirmBody": "Za a rufe shigarka kuma a fitar da kai daga kowace na'ura. Ba za a iya mayar da wannan ba. Za a ajiye bayanan ma'amaloli da biyan kuɗi kamar yadda doka ta buƙata. Idan kai ne mamallakin kasuwancin, tuntuɓi tallafin Pokopay don rufe asusun ɗan kasuwa da na'urorinsa.",
+  "deleteAccountPasswordLabel": "Shigar da kalmar sirrinka don tabbatarwa",
+  "deleteAccountPasswordRequired": "Shigar da kalmar sirrinka.",
+  "deleteAccountConfirmButton": "Share asusuna",
+  "deleteAccountDone": "An share asusunka."
 }

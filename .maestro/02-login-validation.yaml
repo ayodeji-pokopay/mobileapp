@@ -1,0 +1,15 @@
+appId: com.pokopay.pokopay
+name: Sign-in validates required fields and email format
+---
+- launchApp
+- assertVisible: "Welcome back"
+- tapOn: "Sign in"
+- assertVisible: "Email required"
+- assertVisible: "Password required"
+- tapOn: "you@company.com"
+- inputText: "not-an-email"
+- pressKey: Enter
+- pressKey: Enter
+- tapOn: "^Sign in$"
+- assertVisible: "Enter a valid email"
+- assertVisible: "Password required"

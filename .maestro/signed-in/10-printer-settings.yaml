@@ -1,0 +1,15 @@
+appId: com.pokopay.pokopay
+name: Receipt printer settings are available
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Receipt printer.*"
+    direction: DOWN
+- tapOn: ".*Receipt printer.*"
+- assertVisible: "Paper width"
+- assertVisible: "58 mm"
+- assertVisible: "80 mm"

@@ -1,0 +1,16 @@
+appId: com.pokopay.pokopay
+name: Sign-in screen and password recovery navigation
+---
+- launchApp:
+    stopApp: false
+- assertVisible: "Welcome back"
+- assertVisible: "Sign in to your merchant account"
+- assertVisible: "Email address"
+- assertVisible: "Password"
+- tapOn: "Show password"
+- assertVisible: "Hide password"
+- tapOn: "Hide password"
+- tapOn: "Forgot?"
+- assertVisible: "Send reset link"
+- tapOn: "Back to sign in"
+- assertVisible: "Welcome back"

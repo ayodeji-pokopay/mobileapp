@@ -1,0 +1,26 @@
+appId: com.pokopay.pokopay
+name: Sign in with an authenticator code
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: ".*Sign out instead.*"
+    commands:
+      - tapOn: ".*Sign out instead.*"
+- assertVisible: "Welcome back"
+- tapOn: "you@company.com"
+- inputText: ${FIXTURE_EMAIL}
+- tapOn: "••••••••"
+- inputText: ${FIXTURE_PASSWORD}
+- tapOn: "Sign in"
+- assertVisible: "Two-step verification"
+- runScript:
+    file: ../scripts/current-totp.js
+    env:
+      secret: ${FIXTURE_TOTP_SECRET}
+- tapOn: "123456"
+- inputText: ${output.totp}
+- tapOn: "Verify"
+- assertVisible: ".*Available balance.*"

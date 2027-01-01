@@ -1,0 +1,25 @@
+appId: com.pokopay.pokopay
+name: Business, terminal and insights screens
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- tapOn: ".*Business details.*"
+- assertVisible: ".*Name.*"
+- assertVisible: ".*Contact name.*"
+- tapOn: "Back"
+- scrollUntilVisible:
+    element:
+      text: ".*POS terminals.*"
+    direction: DOWN
+- tapOn: ".*POS terminals.*"
+- assertVisible: "My business"
+- assertVisible: ".*POS terminals.*"
+- tapOn: "Back"
+- scrollUntilVisible:
+    element:
+      text: ".*Insights.*"
+    direction: DOWN
+- tapOn: ".*Insights.*"
+- assertVisible: ".*Insights.*"

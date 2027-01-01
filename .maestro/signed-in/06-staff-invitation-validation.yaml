@@ -1,0 +1,19 @@
+appId: com.pokopay.pokopay
+name: Staff invitation validates email without sending
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd
+- tapOn: ".*Settings.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Staff.*"
+    direction: DOWN
+- tapOn: ".*Staff.*"
+- assertVisible: ".*Invite staff.*"
+- tapOn: ".*Invite staff.*"
+- assertVisible: ".*Invite a team member.*"
+- tapOn: "Email address"
+- inputText: "not-an-email"
+- tapOn: "Send invite"
+- assertVisible: "Enter a valid email address."
