@@ -51,6 +51,18 @@ class FakeAuthRepository extends AuthRepository {
     return const AuthResponse(accessToken: 'tok');
   }
 
+  /// Runs in the middle of [deleteAccount], where a 401 can arrive.
+  void Function()? duringDelete;
+  String? deleteError;
+
+  @override
+  Future<void> deleteAccount({required String password}) async {
+    duringDelete?.call();
+    await Future<void>.delayed(Duration.zero);
+    if (deleteError != null) throw AuthException(deleteError!);
+    await storage.clear();
+  }
+
   @override
   Future<void> logout() async {
     logoutCalls++;
@@ -198,4 +210,42 @@ void main() {
     expect(await storage.hasDeviceToken(), isFalse);
     expect(c.read(authControllerProvider).status, AuthStatus.unauthenticated);
   });
+
+  for (final fails in [false, true]) {
+    test(
+      fails
+          ? 'a session that expires during a failed delete still signs out'
+          : 'deleting the account never reports an expired session',
+      () async {
+        storage.data['access'] = 'tok';
+        repo.meResponse = const UserInfoResponse(email: 'm@x.com');
+        final c = container();
+        addTearDown(c.dispose);
+        await settle();
+        final seen = <bool>[];
+        c.listen(
+          authControllerProvider,
+          (_, s) => seen.add(s.sessionExpired),
+        );
+        repo.deleteError = fails ? 'nope' : null;
+        repo.duringDelete = c.read(sessionEventsProvider.notifier).expire;
+
+        final delete = c
+            .read(authControllerProvider.notifier)
+            .deleteAccount(password: 'pw');
+        if (fails) {
+          await expectLater(delete, throwsA(isA<AuthException>()));
+        } else {
+          await delete;
+        }
+        await settle();
+
+        expect(
+          c.read(authControllerProvider).status,
+          AuthStatus.unauthenticated,
+        );
+        expect(seen.contains(true), fails);
+      },
+    );
+  }
 }

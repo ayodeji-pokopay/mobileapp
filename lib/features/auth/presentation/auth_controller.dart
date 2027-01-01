@@ -141,8 +141,17 @@ class AuthController extends Notifier<AuthState> {
     return const AuthState(status: AuthStatus.unknown);
   }
 
+  /// Deleting the account revokes the session, so requests refused while it
+  /// runs are expected and must not show "session expired".
+  bool _deletingAccount = false;
+  bool _expiredWhileDeleting = false;
+
   void _onSessionExpired() {
     if (state.status != AuthStatus.authenticated) return;
+    if (_deletingAccount) {
+      _expiredWhileDeleting = true;
+      return;
+    }
     state = const AuthState(
       status: AuthStatus.unauthenticated,
       sessionExpired: true,
@@ -350,13 +359,25 @@ class AuthController extends Notifier<AuthState> {
   /// Permanently closes the signed-in user's account, then signs out.
   Future<void> deleteAccount({required String password}) async {
     final mid = state.mid;
-    await _repo.deleteAccount(password: password);
-    if (mid != null) {
-      try {
-        await ref.read(pushServiceProvider).unregister(mid: mid);
-      } catch (_) {
-        // The account is already gone; push cleanup is best effort.
+    _deletingAccount = true;
+    _expiredWhileDeleting = false;
+    try {
+      await _repo.deleteAccount(password: password);
+      if (mid != null) {
+        try {
+          await ref.read(pushServiceProvider).unregister(mid: mid);
+        } catch (_) {
+          // The account is already gone; push cleanup is best effort.
+        }
       }
+    } catch (_) {
+      // Still signed in as far as the server is concerned, unless the session
+      // really did run out while we were asking.
+      _deletingAccount = false;
+      if (_expiredWhileDeleting) _onSessionExpired();
+      rethrow;
+    } finally {
+      _deletingAccount = false;
     }
     ref.invalidate(deviceEnrolledProvider);
     state = const AuthState(status: AuthStatus.unauthenticated);

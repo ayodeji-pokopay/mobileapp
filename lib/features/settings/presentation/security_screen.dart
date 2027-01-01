@@ -293,13 +293,13 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
       _busy = true;
       _error = null;
     });
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref
           .read(authControllerProvider.notifier)
           .deleteAccount(password: password);
-      if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
+      // Signing out makes the router replace this screen, which removes the
+      // sheet too. Popping here as well would race that and leave a black screen.
       messenger.showSnackBar(SnackBar(content: Text(l10n.deleteAccountDone)));
     } catch (e) {
       if (!mounted) return;
